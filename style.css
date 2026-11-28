@@ -135,6 +135,22 @@ button, a { touch-action: manipulation; }
 }
 .home img { display: block; width: 48px; height: 48px; }
 
+/* Typewriter cursor (typing.js) */
+.tw { display: inline-block; }
+.tw-caret {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 1em;
+  background: var(--red);
+  transform: translateY(-50%);
+  pointer-events: none;
+  animation: caret-blink 0.7s steps(1) infinite;
+}
+.tw-caret.typing { animation: none; }
+.tw-caret.waiting { visibility: hidden; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+
 /* Answer-screen animation layer, behind the boxes */
 .anim {
   position: absolute;

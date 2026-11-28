@@ -41,6 +41,7 @@
     current.classList.add('active');
     const anim = current.dataset.anim;
     if (anim) Animations.start(anim, current.querySelector('canvas.anim'));
+    Typing.run(current);
   }
 
   function route() {
