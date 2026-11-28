@@ -3,8 +3,8 @@
 // Paint, books, balls and nails explode out of the centre of the screen;
 // the RPG flies across with a smoke trail.
 const Animations = (function () {
-  const W = 1512, H = 982;
-  const CX = W / 2, CY = H / 2;
+  // Frame size: 1512x982 on desktop, a taller frame on phones (set in setup)
+  let W = 1512, H = 982, CX = W / 2, CY = H / 2, S = 1;
   const RED = '#f61000', BLACK = '#000';
   let raf = null, ctx = null, scene = null, last = 0;
 
@@ -13,6 +13,10 @@ const Animations = (function () {
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   function setup(canvas) {
+    W = canvas.offsetWidth || 1512;
+    H = canvas.offsetHeight || 982;
+    CX = W / 2; CY = H / 2;
+    S = Math.min(W, H) / 982; // speed scale for smaller frames
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
@@ -56,7 +60,7 @@ const Animations = (function () {
       const n = kind.count;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
-        const sp = rand(kind.speed[0], kind.speed[1]);
+        const sp = rand(kind.speed[0], kind.speed[1]) * Math.max(S, 0.7);
         const p = kind.make({
           x: CX + Math.cos(a) * rand(0, 30),
           y: CY + Math.sin(a) * rand(0, 30),
@@ -413,7 +417,7 @@ const Animations = (function () {
   function rpg() {
     let t = 0;
     const DUR = 2.4, CYCLE = 3.8;
-    const P0 = [-160, 760], P1 = [700, -250], P2 = [1700, 420];
+    const P0 = [-160, H * 0.77], P1 = [W * 0.46, -H * 0.25], P2 = [W + 190, H * 0.43];
     let smoke = [];
 
     const bez = (a, b, c, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * c;

@@ -5,9 +5,28 @@
   const ids = new Set(screens.map(s => s.id.replace('screen-', '')));
   let current = null;
 
+  let frameKey = '';
+
+  // Desktop: the 1512x982 Figma frame. Phones: a 600px-wide frame as tall as
+  // the screen (portrait), or a 520px-tall frame as wide as the screen (landscape).
   function fit() {
-    const scale = Math.min(window.innerWidth / 1512, window.innerHeight / 982);
-    stage.style.setProperty('--scale', scale);
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const portrait = vw / vh < 0.85;
+    const short = !portrait && vh < 560; // phone held sideways
+    let fw = 1512, fh = 982;
+    if (portrait) { fw = 600; fh = Math.max(860, Math.round(600 * vh / vw)); }
+    else if (short) { fh = 520; fw = Math.max(760, Math.round(520 * vw / vh)); }
+    stage.classList.toggle('portrait', portrait);
+    stage.classList.toggle('short', short);
+    stage.style.setProperty('--frame-w', fw + 'px');
+    stage.style.setProperty('--frame-h', fh + 'px');
+    stage.style.setProperty('--scale', Math.min(vw / fw, vh / fh));
+    const key = fw + 'x' + fh;
+    if (key !== frameKey) {
+      frameKey = key;
+      // restart the running animation so it uses the new frame size
+      if (current && current.dataset.anim) Animations.start(current.dataset.anim, current.querySelector('canvas.anim'));
+    }
   }
 
   function show(id) {

@@ -14,7 +14,11 @@ html, body {
   overflow: hidden;
   background: #fff;
   font-family: Arial, Helvetica, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
 }
+
+button, a { touch-action: manipulation; }
 
 /* The stage is exactly one Figma frame; app.js scales it to fit the window */
 .stage {
@@ -74,7 +78,10 @@ html, body {
   cursor: pointer;
   transition: box-shadow 0.15s ease, transform 0.1s ease;
 }
-.btn:hover { box-shadow: 0 0 0 3px var(--red); }
+@media (hover: hover) {
+  .btn:hover { box-shadow: 0 0 0 3px var(--red); }
+  .home:hover { box-shadow: 0 0 0 3px var(--red); }
+}
 .btn:active { transform: scale(0.96); }
 .btn:focus-visible, .home:focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
 
@@ -126,7 +133,6 @@ html, body {
   z-index: 3;
   transition: box-shadow 0.15s ease;
 }
-.home:hover { box-shadow: 0 0 0 3px var(--red); }
 .home img { display: block; width: 48px; height: 48px; }
 
 /* Answer-screen animation layer, behind the boxes */
@@ -138,6 +144,38 @@ html, body {
   z-index: 1;
   pointer-events: none;
 }
+
+/* ---------- Phones / portrait: a 600px-wide frame whose height follows the screen ---------- */
+.stage.portrait .screen.bag::before {
+  left: -400px;
+  top: calc(var(--frame-h) / 2 - 640px);
+  width: 1400px;
+  height: 1400px;
+}
+.stage.portrait .home { left: 24px; top: 24px; }
+.stage.portrait .title-start { left: 157.5px; top: calc(var(--frame-h) / 2 - 90px); }
+.stage.portrait .btn-start  { left: 228.5px; top: calc(var(--frame-h) / 2 + 40px); }
+.stage.portrait .title-q    { left: 85px;  top: calc(var(--frame-h) / 2 - 280px); }
+.stage.portrait .item       { left: 186px; top: calc(var(--frame-h) / 2 - 135px); }
+.stage.portrait .btn-yes    { left: 60px;  top: calc(var(--frame-h) / 2 + 60px); }
+.stage.portrait .btn-no     { left: 312px; top: calc(var(--frame-h) / 2 + 60px); }
+.stage.portrait .answer .btn-yes { left: 186px; }
+
+/* ---------- Phones in landscape: a short frame as wide as the screen ---------- */
+.stage.short .screen.bag::before {
+  left: calc(var(--frame-w) / 2 - 650px);
+  top: -360px;
+  width: 1300px;
+  height: 1300px;
+}
+.stage.short .home { left: 24px; top: 24px; }
+.stage.short .title-start { left: calc(var(--frame-w) / 2 - 142.5px); top: 160px; }
+.stage.short .btn-start  { left: calc(var(--frame-w) / 2 - 71.5px);  top: 300px; }
+.stage.short .title-q    { left: calc(var(--frame-w) / 2 - 95px);  top: 120px; }
+.stage.short .item       { left: calc(var(--frame-w) / 2 - 335px); top: 120px; }
+.stage.short .btn-yes    { left: calc(var(--frame-w) / 2 - 240px); top: 330px; }
+.stage.short .btn-no     { left: calc(var(--frame-w) / 2 + 12px);  top: 330px; }
+.stage.short .answer .btn-yes { left: calc(var(--frame-w) / 2 - 114px); }
 
 @media (prefers-reduced-motion: reduce) {
   .screen.active { animation: none; }
