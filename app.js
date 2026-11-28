@@ -10,7 +10,8 @@
   // Desktop: the 1512x982 Figma frame. Phones: a 600px-wide frame as tall as
   // the screen (portrait), or a 520px-tall frame as wide as the screen (landscape).
   function fit() {
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const de = document.documentElement;
+    const vw = de.clientWidth || window.innerWidth, vh = de.clientHeight || window.innerHeight;
     const portrait = vw / vh < 0.85;
     const short = !portrait && vh < 560; // phone held sideways
     let fw = 1512, fh = 982;
@@ -55,6 +56,8 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', () => window.scrollTo(0, 0));
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', () => setTimeout(fit, 150));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
   fit();
   route();
 })();
