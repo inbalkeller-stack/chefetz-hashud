@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>חפץ חשוד</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #fff;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    /* Background: the bag, blurred (Figma: Layer_1, 1920x1920 on a 1512x982 frame, blur 13.9px) */
+    .bg {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: max(127vw, 195.5vh);
+      height: auto;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, calc(-50% + 8.66vh));
+      filter: blur(13.9px);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .start-screen {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+    }
+
+    .title-box,
+    .start-btn {
+      position: absolute;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      color: #f61000;
+      font-style: italic;
+      white-space: nowrap;
+      line-height: normal;
+    }
+
+    .title-box {
+      top: 50%;
+      width: 285px;
+      height: 100px;
+      padding: 10px;
+      font-size: 58px;
+      font-weight: normal;
+    }
+
+    .start-btn {
+      top: calc(50% + 119.09px);
+      width: 143px;
+      height: 50.175px;
+      padding: 5px;
+      font-size: 29.1px;
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .start-btn:hover { box-shadow: 0 0 0 2px #f61000; }
+    .start-btn:active { transform: translate(-50%, -50%) scale(0.96); }
+    .start-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+    @media (max-width: 480px) {
+      .title-box { width: 230px; height: 80px; font-size: 46px; }
+      .start-btn { top: calc(50% + 100px); }
+    }
+  </style>
+</head>
+<body>
+  <img class="bg" src="assets/bag-bg.jpg" alt="">
+
+  <main class="start-screen" id="start-screen">
+    <h1 class="title-box">חפץ חשוד</h1>
+    <button class="start-btn" id="start-btn" type="button">התחל</button>
+  </main>
+
+  <script>
+    document.getElementById('start-btn').addEventListener('click', () => {
+      // The next screen of the game goes here once it is designed in Figma.
+    });
+  </script>
+</body>
+</html>
