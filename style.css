@@ -1,0 +1,144 @@
+/* חפץ חשוד – built from the Figma file (frames are 1512 x 982) */
+:root {
+  --red: #f61000;
+  --black: #000;
+  --frame-w: 1512px;
+  --frame-h: 982px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* The stage is exactly one Figma frame; app.js scales it to fit the window */
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--frame-w);
+  height: var(--frame-h);
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+  transform-origin: center center;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden; /* Figma frames clip their content */
+}
+.screen.active { display: block; animation: screen-in 0.35s ease; }
+
+@keyframes screen-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Blurred bag background (Figma "Layer_1": 1920x1920 at -204,-384, blur 13.9) */
+.screen.bag::before {
+  content: "";
+  position: absolute;
+  left: -204px;
+  top: -384px;
+  width: 1920px;
+  height: 1920px;
+  background: url("assets/bag-bg.jpg") center / cover no-repeat;
+  filter: blur(13.9px);
+  pointer-events: none;
+}
+
+/* Black boxes with red italic Arial text */
+.box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--black);
+  color: var(--red);
+  font-style: italic;
+  font-weight: normal;
+  line-height: normal;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.btn {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.1s ease;
+}
+.btn:hover { box-shadow: 0 0 0 3px var(--red); }
+.btn:active { transform: scale(0.96); }
+.btn:focus-visible, .home:focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
+
+/* Start screen (1:2) */
+.title-start {
+  left: 613px; top: 441px;
+  width: 285px; height: 100px;
+  padding: 10px;
+  font-size: 58px;
+}
+.btn-start {
+  left: 684px; top: 585px;
+  width: 143px; height: 50.18px;
+  font-size: 29.1px;
+}
+
+/* Question + answer screens */
+.title-q {
+  left: 866px; top: 276px;
+  width: 430px; height: 121px;
+  padding: 10px;
+  font-size: 53px;
+}
+.item {
+  left: 626px; top: 276px;
+  width: 228px; height: 121px;
+  font-size: 29.1px;
+}
+.btn-yes {
+  left: 499px; top: 593px;
+  width: 228px; height: 50px;
+  font-size: 29.1px;
+}
+.btn-no {
+  left: 779px; top: 593px;
+  width: 228px; height: 50px;
+  font-size: 29.1px;
+}
+
+/* Back-to-start icon (component "Frame 3") */
+.home {
+  position: absolute;
+  left: 46px; top: 54px;
+  width: 68px; height: 68px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  background: var(--black);
+  z-index: 3;
+  transition: box-shadow 0.15s ease;
+}
+.home:hover { box-shadow: 0 0 0 3px var(--red); }
+.home img { display: block; width: 48px; height: 48px; }
+
+/* Answer-screen animation layer, behind the boxes */
+.anim {
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--frame-w);
+  height: var(--frame-h);
+  z-index: 1;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.active { animation: none; }
+}

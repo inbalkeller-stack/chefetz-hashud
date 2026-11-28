@@ -4,96 +4,102 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>חפץ חשוד</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #4f5a4a;
-      font-family: Arial, Helvetica, sans-serif;
-    }
-
-    /* Background: the bag, blurred (Figma: Layer_1, 1920x1920 on a 1512x982 frame, blur 13.9px) */
-    .bg {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      width: max(127vw, 195.5vh);
-      height: auto;
-      aspect-ratio: 1 / 1;
-      transform: translate(-50%, calc(-50% + 8.66vh));
-      filter: blur(13.9px);
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .start-screen {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-    }
-
-    .title-box,
-    .start-btn {
-      position: absolute;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #000;
-      color: #f61000;
-      font-style: italic;
-      white-space: nowrap;
-      line-height: normal;
-    }
-
-    .title-box {
-      top: 50%;
-      width: 285px;
-      height: 100px;
-      padding: 10px;
-      font-size: 58px;
-      font-weight: normal;
-    }
-
-    .start-btn {
-      top: calc(50% + 119.09px);
-      width: 143px;
-      height: 50.175px;
-      padding: 5px;
-      font-size: 29.1px;
-      font-family: inherit;
-      border: none;
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .start-btn:hover { box-shadow: 0 0 0 2px #f61000; }
-    .start-btn:active { transform: translate(-50%, -50%) scale(0.96); }
-    .start-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-
-    @media (max-width: 480px) {
-      .title-box { width: 230px; height: 80px; font-size: 46px; }
-      .start-btn { top: calc(50% + 100px); }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <img class="bg" src="assets/bag-bg.jpg" alt="">
+  <!-- Stage = the 1512x982 Figma frame, scaled to fit the window -->
+  <div class="stage" id="stage">
 
-  <main class="start-screen" id="start-screen">
-    <h1 class="title-box">חפץ חשוד</h1>
-    <button class="start-btn" id="start-btn" type="button">התחל</button>
-  </main>
+    <!-- 1:2 start screen -->
+    <section class="screen bag" id="screen-start" data-screen>
+      <h1 class="box title-start">חפץ חשוד</h1>
+      <button class="box btn btn-start" data-go="q1" type="button">התחל</button>
+    </section>
 
-  <script>
-    document.getElementById('start-btn').addEventListener('click', () => {
-      // The next screen of the game goes here once it is designed in Figma.
-    });
-  </script>
+    <!-- Question screens: נכון → answer screen, לא נכון → next question (as in the Figma prototype) -->
+    <section class="screen bag" id="screen-q1" data-screen>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">ספריי צבע</div>
+      <button class="box btn btn-yes" data-go="a1" type="button">נכון</button>
+      <button class="box btn btn-no" data-go="q2" type="button">לא נכון</button>
+    </section>
+
+    <section class="screen bag" id="screen-q2" data-screen>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">ספרי לימוד</div>
+      <button class="box btn btn-yes" data-go="a2" type="button">נכון</button>
+      <button class="box btn btn-no" data-go="q3" type="button">לא נכון</button>
+    </section>
+
+    <section class="screen bag" id="screen-q3" data-screen>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">כדורים קופצים</div>
+      <button class="box btn btn-yes" data-go="a3" type="button">נכון</button>
+      <button class="box btn btn-no" data-go="q4" type="button">לא נכון</button>
+    </section>
+
+    <section class="screen bag" id="screen-q4" data-screen>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">RPG</div>
+      <button class="box btn btn-yes" data-go="a4" type="button">נכון</button>
+      <button class="box btn btn-no" data-go="q5" type="button">לא נכון</button>
+    </section>
+
+    <section class="screen bag" id="screen-q5" data-screen>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">מסמרים</div>
+      <button class="box btn btn-yes" data-go="a5" type="button">נכון</button>
+      <button class="box btn btn-no" data-go="q1" type="button">לא נכון</button>
+    </section>
+
+    <!-- Answer screens: white, with an animation behind the boxes -->
+    <section class="screen answer" id="screen-a1" data-screen data-anim="spray">
+      <canvas class="anim"></canvas>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">ספריי צבע</div>
+      <button class="box btn btn-yes" data-go="start" type="button">התחל מחדש</button>
+    </section>
+
+    <section class="screen answer" id="screen-a2" data-screen data-anim="books">
+      <canvas class="anim"></canvas>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">ספרי לימוד</div>
+      <button class="box btn btn-yes" data-go="start" type="button">התחל מחדש</button>
+    </section>
+
+    <section class="screen answer" id="screen-a3" data-screen data-anim="balls">
+      <canvas class="anim"></canvas>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">כדורים קופצים</div>
+      <button class="box btn btn-yes" data-go="start" type="button">התחל מחדש</button>
+    </section>
+
+    <section class="screen answer" id="screen-a4" data-screen data-anim="rpg">
+      <canvas class="anim"></canvas>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">RPG</div>
+      <button class="box btn btn-yes" data-go="start" type="button">התחל מחדש</button>
+    </section>
+
+    <section class="screen answer" id="screen-a5" data-screen data-anim="nails">
+      <canvas class="anim"></canvas>
+      <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
+      <h2 class="box title-q">מה התיק מכיל?</h2>
+      <div class="box item">מסמרים</div>
+      <button class="box btn btn-yes" data-go="start" type="button">התחל מחדש</button>
+    </section>
+  </div>
+
+  <script src="animations.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
