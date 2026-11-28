@@ -1,14 +1,16 @@
 // Animations for the "correct answer" screens. Each runs on a 1512x982 canvas
 // (the Figma frame size) behind the black boxes.
+// Paint, books, balls and nails explode out of the centre of the screen;
+// the RPG flies across with a smoke trail.
 const Animations = (function () {
   const W = 1512, H = 982;
+  const CX = W / 2, CY = H / 2;
   const RED = '#f61000', BLACK = '#000';
   let raf = null, ctx = null, scene = null, last = 0;
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5;
-  const easeIn = t => t * t * t;
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
   function setup(canvas) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -29,242 +31,382 @@ const Animations = (function () {
     c.closePath();
   }
 
-  /* ---------------- 1. Spray paint (ספריי צבע) ---------------- */
-  function spray() {
-    const paint = document.createElement('canvas');
-    paint.width = W; paint.height = H;
-    const p = paint.getContext('2d');
+  /* ================= Shared explosion engine =================
+     Every CYCLE seconds a new blast goes off in the centre:
+     a flash, a shock-wave ring, burst lines, a screen shake,
+     and a batch of objects thrown outward. Each scene supplies
+     how to make, move and draw its objects. */
+  function explosion(kind) {
+    const CYCLE = kind.cycle || 4.2;
+    let t = CYCLE; // first blast right away
+    let parts = [];
+    let rings = [], rays = [], shake = 0, flash = 0;
 
-    // Graffiti strokes, as lists of points the can travels along
-    const strokes = [];
-    const swirl = [];
-    for (let i = 0; i <= 120; i++) {
-      const a = -Math.PI / 2 + i / 120 * Math.PI * 2.6;
-      const r = 150 - i * 0.55;
-      swirl.push([300 + Math.cos(a) * r, 470 + Math.sin(a) * r]);
-    }
-    strokes.push({ pts: swirl, color: RED, dur: 2.2 });
-    const wave = [];
-    for (let i = 0; i <= 140; i++) {
-      const x = 160 + i * 8.6;
-      wave.push([x, 800 + Math.sin(i / 9) * 45]);
-    }
-    strokes.push({ pts: wave, color: BLACK, dur: 2.4 });
-    const bang = [];
-    for (let i = 0; i <= 30; i++) bang.push([1400, 470 + i * 6]);
-    strokes.push({ pts: bang, color: RED, dur: 0.6 });
-    strokes.push({ pts: [[1400, 700], [1401, 703]], color: RED, dur: 0.35 });
-
-    const drips = [];
-    let si = 0, st = 0, pause = 0, can = { x: -100, y: 900, on: false };
-
-    function pointAt(pts, t) {
-      const f = t * (pts.length - 1), i = Math.min(Math.floor(f), pts.length - 2), k = f - i;
-      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k];
-    }
-
-    function emit(x, y, color) {
-      p.fillStyle = color;
-      for (let i = 0; i < 70; i++) {
-        const r = Math.abs(gauss()) * 22;
+    function blast() {
+      t = 0;
+      flash = 1;
+      shake = 16;
+      rings = [{ r: 20, life: 0 }, { r: 0, life: -0.08 }];
+      rays = [];
+      for (let i = 0; i < 22; i++) {
+        const a = i / 22 * Math.PI * 2 + rand(-0.08, 0.08);
+        rays.push({ a, len: rand(120, 260), w: rand(4, 10) });
+      }
+      if (kind.onBlast) kind.onBlast();
+      const n = kind.count;
+      for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
-        p.globalAlpha = r < 9 ? 0.35 : 0.15;
-        p.beginPath();
-        p.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, rand(0.6, 2.2), 0, Math.PI * 2);
-        p.fill();
+        const sp = rand(kind.speed[0], kind.speed[1]);
+        const p = kind.make({
+          x: CX + Math.cos(a) * rand(0, 30),
+          y: CY + Math.sin(a) * rand(0, 30),
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          a, rot: rand(0, Math.PI * 2), vr: rand(-10, 10), life: 0, alpha: 1
+        });
+        parts.push(p);
       }
-      p.globalAlpha = 1;
-      if (Math.random() < 0.03) drips.push({ x: x + gauss() * 8, y: y + 8, len: 0, max: rand(25, 80), color, w: rand(2, 4) });
     }
 
-    function drawCan(x, y, on) {
-      ctx.save();
-      ctx.translate(x + 26, y - 10);
-      ctx.rotate(-0.35);
-      if (on) { // mist
-        ctx.fillStyle = 'rgba(246,16,0,0.08)';
-        ctx.beginPath(); ctx.moveTo(-6, -48); ctx.lineTo(-40, -10); ctx.lineTo(-24, 6); ctx.closePath(); ctx.fill();
+    function drawBlastFx() {
+      // burst rays (comic-style), quick
+      if (t < 0.35) {
+        const k = t / 0.35;
+        ctx.save();
+        ctx.translate(CX, CY);
+        rays.forEach((r, i) => {
+          const inner = 40 + k * 260, outer = inner + r.len * (1 - k * 0.6);
+          ctx.strokeStyle = i % 2 ? RED : BLACK;
+          ctx.globalAlpha = 1 - k;
+          ctx.lineWidth = r.w;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(r.a) * inner, Math.sin(r.a) * inner);
+          ctx.lineTo(Math.cos(r.a) * outer, Math.sin(r.a) * outer);
+          ctx.stroke();
+        });
+        ctx.restore();
+        ctx.globalAlpha = 1;
       }
-      roundRect(ctx, -2, -40, 46, 118, 8); ctx.fillStyle = BLACK; ctx.fill();
-      ctx.fillStyle = RED; ctx.fillRect(-2, -5, 46, 34);
-      ctx.fillStyle = '#fff'; ctx.font = 'italic bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText('SPRAY', 21, 17);
-      roundRect(ctx, 6, -58, 30, 20, 5); ctx.fillStyle = '#9a9a9a'; ctx.fill();
-      ctx.fillStyle = BLACK; ctx.fillRect(2, -54, 6, 8);
-      ctx.restore();
-    }
-
-    return function (dt) {
-      if (si < strokes.length) {
-        const s = strokes[si];
-        if (pause > 0) {
-          pause -= dt;
-          const target = s.pts[0];
-          can.x += (target[0] - can.x) * Math.min(1, dt * 8);
-          can.y += (target[1] - can.y) * Math.min(1, dt * 8);
-          can.on = false;
-        } else {
-          const prev = st;
-          st = Math.min(1, st + dt / s.dur);
-          const steps = 4;
-          for (let k = 1; k <= steps; k++) {
-            const [x, y] = pointAt(s.pts, prev + (st - prev) * k / steps);
-            emit(x, y, s.color);
-            can.x = x; can.y = y;
-          }
-          can.on = true;
-          if (st >= 1) { si++; st = 0; pause = 0.35; }
-        }
-      } else {
-        can.on = false;
-        can.x += dt * 260; can.y += dt * 120; // can leaves the screen
-      }
-
-      drips.forEach(d => {
-        if (d.len < d.max) {
-          const grow = dt * 40;
-          p.strokeStyle = d.color; p.lineWidth = d.w; p.lineCap = 'round'; p.globalAlpha = 0.6;
-          p.beginPath(); p.moveTo(d.x, d.y + d.len); p.lineTo(d.x, d.y + d.len + grow); p.stroke();
-          p.globalAlpha = 1;
-          d.len += grow;
-        }
+      // shock-wave rings
+      rings.forEach((g, i) => {
+        if (g.life < 0 || g.life > 0.9) return;
+        const k = g.life / 0.9;
+        ctx.strokeStyle = i === 0 ? RED : BLACK;
+        ctx.globalAlpha = (1 - k) * 0.8;
+        ctx.lineWidth = 14 * (1 - k) + 2;
+        ctx.beginPath();
+        ctx.arc(CX, CY, 30 + k * 900, 0, Math.PI * 2);
+        ctx.stroke();
       });
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(paint, 0, 0, W, H);
-      if (can.x < W + 100) drawCan(can.x, can.y, can.on);
-    };
-  }
-
-  /* ---------------- 2. Books falling into piles (ספרי לימוד) ---------------- */
-  function books() {
-    const FLOOR = 930;
-    const colors = [BLACK, RED, '#3a3a3a', '#8c0900', '#5c5c5c'];
-    const piles = [{ x: 300, top: FLOOR }, { x: 1210, top: FLOOR }];
-    let list = [], timer = 0, spawned = 0, phase = 'drop', wait = 0;
-    const TOTAL = 14;
-
-    function spawn() {
-      const pile = piles[spawned % 2];
-      const h = rand(30, 46), w = rand(190, 270);
-      list.push({
-        pile, w, h, x: pile.x + rand(-18, 18), y: -80, vy: 0,
-        rot: rand(-0.6, 0.6), vr: 0, target: pile.top - h / 2, landed: false,
-        color: colors[spawned % colors.length], bounces: 0, endRot: rand(-0.03, 0.03)
-      });
-      pile.top -= h;
-      spawned++;
-    }
-
-    function drawBook(b) {
-      ctx.save();
-      ctx.translate(b.x, b.y);
-      ctx.rotate(b.rot);
-      const x = -b.w / 2, y = -b.h / 2;
-      ctx.fillStyle = b.color; roundRect(ctx, x, y, b.w, b.h, 4); ctx.fill();
-      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x + 10, y + 5, b.w - 22, b.h - 10); // pages
-      ctx.strokeStyle = '#cfc9bb'; ctx.lineWidth = 1;
-      for (let i = 1; i < 4; i++) { const yy = y + 5 + (b.h - 10) * i / 4; ctx.beginPath(); ctx.moveTo(x + 10, yy); ctx.lineTo(x + b.w - 12, yy); ctx.stroke(); }
-      ctx.fillStyle = b.color; ctx.fillRect(x, y, 14, b.h); // spine
-      ctx.fillStyle = b.color === RED ? BLACK : RED; ctx.fillRect(x + 3, y + b.h * 0.3, 7, b.h * 0.4);
-      ctx.restore();
-    }
-
-    return function (dt) {
-      timer += dt;
-      if (phase === 'drop' && spawned < TOTAL && timer > 0.38) { timer = 0; spawn(); }
-      list.forEach(b => {
-        if (phase === 'clear') { b.vy += 2600 * dt; b.y += b.vy * dt; b.rot += b.vr * dt; return; }
-        if (b.landed) return;
-        b.vy += 2600 * dt;
-        b.y += b.vy * dt;
-        b.rot += (b.endRot - b.rot) * Math.min(1, dt * 3);
-        if (b.y >= b.target) {
-          b.y = b.target;
-          if (b.vy > 300 && b.bounces < 2) { b.vy *= -0.28; b.bounces++; b.rot += rand(-0.05, 0.05); }
-          else { b.vy = 0; b.landed = true; b.rot = b.endRot; }
-        }
-      });
-      if (phase === 'drop' && spawned === TOTAL && list.every(b => b.landed)) { phase = 'rest'; wait = 0; }
-      if (phase === 'rest') {
-        wait += dt;
-        if (wait > 2.6) { phase = 'clear'; list.forEach(b => { b.vy = rand(-500, -200); b.vr = rand(-4, 4); }); wait = 0; }
+      ctx.globalAlpha = 1;
+      // flash
+      if (flash > 0) {
+        const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, 520);
+        g.addColorStop(0, 'rgba(255,255,255,' + flash + ')');
+        g.addColorStop(0.25, 'rgba(255,214,0,' + (flash * 0.85) + ')');
+        g.addColorStop(0.55, 'rgba(246,16,0,' + (flash * 0.45) + ')');
+        g.addColorStop(1, 'rgba(246,16,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
       }
-      if (phase === 'clear') {
-        wait += dt;
-        if (wait > 1.4) { list = []; spawned = 0; timer = 0; piles[0].top = FLOOR; piles[1].top = FLOOR; phase = 'drop'; }
-      }
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = BLACK; ctx.fillRect(120, FLOOR, W - 240, 6); // shelf / floor line
-      list.forEach(drawBook);
-    };
-  }
-
-  /* ---------------- 3. Bouncing balls (כדורים קופצים) ---------------- */
-  function balls() {
-    const styles = [
-      { fill: RED, stroke: null },
-      { fill: BLACK, stroke: null },
-      { fill: '#fff', stroke: BLACK },
-      { fill: RED, stroke: BLACK },
-      { fill: '#555', stroke: null }
-    ];
-    const list = [];
-    for (let i = 0; i < 14; i++) {
-      const r = rand(18, 52);
-      list.push({ x: rand(150, W - 150), y: rand(-600, -60), vx: rand(-260, 260), vy: rand(0, 200), r, s: styles[i % styles.length], squash: 0 });
     }
-    const G = 1500, FLOOR = H - 20;
 
     return function (dt) {
       dt = Math.min(dt, 1 / 30);
-      list.forEach(b => {
-        b.vy += G * dt;
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        if (b.y + b.r > FLOOR) {
-          b.y = FLOOR - b.r;
-          b.squash = Math.min(0.35, Math.abs(b.vy) / 3000);
-          b.vy = -Math.abs(b.vy) * 0.86;
-          if (Math.abs(b.vy) < 700) b.vy = -rand(900, 1250); // keep them bouncing
-        }
-        if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
-        if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
-        b.squash *= Math.pow(0.0008, dt);
+      t += dt;
+      if (t >= CYCLE) blast();
+      flash = Math.max(0, flash - dt * 3.2);
+      shake *= Math.pow(0.002, dt);
+      rings.forEach(g => { g.life += dt; });
+
+      parts.forEach(p => { p.life += dt; kind.move(p, dt); });
+      parts = parts.filter(p => !p.dead && p.alpha > 0.01);
+
+      ctx.clearRect(0, 0, W, H);
+      if (kind.under) kind.under();
+      ctx.save();
+      ctx.translate(gauss() * shake, gauss() * shake);
+      drawBlastFx();
+      parts.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+        kind.draw(p);
+        ctx.restore();
       });
-      // ball-to-ball collisions
-      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-        const a = list[i], b = list[j];
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
-        if (d > 0 && d < min) {
-          const nx = dx / d, ny = dy / d, overlap = (min - d) / 2;
-          a.x -= nx * overlap; a.y -= ny * overlap; b.x += nx * overlap; b.y += ny * overlap;
-          const p = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-          if (p > 0) {
-            const ma = a.r * a.r, mb = b.r * b.r, k = 2 * p / (ma + mb);
-            a.vx -= k * mb * nx; a.vy -= k * mb * ny; b.vx += k * ma * nx; b.vy += k * ma * ny;
+      ctx.restore();
+    };
+  }
+
+  // Generic flight: air drag + gravity, then fade near the end of the cycle
+  function fly(p, dt, drag, grav, fadeAfter) {
+    const d = Math.pow(drag, dt);
+    p.vx *= d; p.vy = p.vy * d + grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.rot += p.vr * dt;
+    p.vr *= Math.pow(0.6, dt);
+    if (p.life > fadeAfter) p.alpha -= dt * 1.6;
+    if (p.x < -300 || p.x > W + 300 || p.y > H + 300 || p.y < -400) p.dead = true;
+  }
+
+  /* ---------------- 1. Paint explosion (ספריי צבע) ---------------- */
+  function spray() {
+    const layer = document.createElement('canvas');
+    layer.width = W; layer.height = H;
+    const L = layer.getContext('2d');
+    const colors = [RED, RED, BLACK, '#b00c00'];
+
+    function splat(x, y, r, color, ang) {
+      L.fillStyle = color;
+      L.globalAlpha = 0.92;
+      L.beginPath();
+      L.ellipse(x, y, r, r * rand(0.7, 1), ang, 0, Math.PI * 2);
+      L.fill();
+      const n = 7 + Math.floor(Math.random() * 6);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, d = r * rand(1, 2.4);
+        L.beginPath(); L.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rand(0.08, 0.3), 0, Math.PI * 2); L.fill();
+      }
+      // a couple of drips running down
+      for (let i = 0; i < 2; i++) {
+        const dx = rand(-r * 0.6, r * 0.6), len = rand(r * 0.8, r * 3);
+        L.fillRect(x + dx - r * 0.08, y, r * 0.16, len);
+        L.beginPath(); L.arc(x + dx, y + len, r * 0.13, 0, Math.PI * 2); L.fill();
+      }
+      L.globalAlpha = 1;
+    }
+
+    // the can itself bursts open and spins away
+    let can = null;
+
+    const kind = {
+      count: 70, speed: [500, 1700], cycle: 4.4,
+      onBlast() {
+        // older paint fades so the screen doesn't fill up
+        L.globalCompositeOperation = 'destination-out';
+        L.fillStyle = 'rgba(0,0,0,0.55)';
+        L.fillRect(0, 0, W, H);
+        L.globalCompositeOperation = 'source-over';
+        can = { x: CX, y: CY, vx: rand(-200, 200), vy: -900, rot: 0, vr: rand(-14, 14) };
+      },
+      make(p) {
+        p.r = rand(7, 22);
+        p.color = pick(colors);
+        p.trail = [];
+        p.stopAt = rand(0.25, 0.75);
+        return p;
+      },
+      move(p, dt) {
+        p.trail.push([p.x, p.y]);
+        if (p.trail.length > 6) p.trail.shift();
+        const d = Math.pow(0.05, dt);
+        p.vx *= d; p.vy = p.vy * d + 500 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        const hitWall = p.x < 0 || p.x > W || p.y < 0 || p.y > H;
+        if (p.life > p.stopAt || hitWall) {
+          splat(Math.max(0, Math.min(W, p.x)), Math.max(0, Math.min(H, p.y)), p.r * rand(1.4, 2.4), p.color, Math.atan2(p.vy, p.vx));
+          p.dead = true;
+        }
+      },
+      draw(p) {
+        // stretched drop + trail
+        ctx.strokeStyle = p.color; ctx.lineCap = 'round';
+        for (let i = 1; i < p.trail.length; i++) {
+          ctx.lineWidth = p.r * (i / p.trail.length);
+          ctx.beginPath(); ctx.moveTo(p.trail[i - 1][0], p.trail[i - 1][1]); ctx.lineTo(p.trail[i][0], p.trail[i][1]); ctx.stroke();
+        }
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      },
+      under() {
+        ctx.drawImage(layer, 0, 0, W, H);
+        if (can) {
+          const dt = 1 / 60;
+          can.vy += 1400 * dt; can.x += can.vx * dt; can.y += can.vy * dt; can.rot += can.vr * dt;
+          if (can.y < H + 200) {
+            ctx.save();
+            ctx.translate(can.x, can.y); ctx.rotate(can.rot);
+            roundRect(ctx, -23, -55, 46, 110, 8); ctx.fillStyle = BLACK; ctx.fill();
+            ctx.fillStyle = RED; ctx.fillRect(-23, -18, 46, 34);
+            ctx.fillStyle = '#fff'; ctx.font = 'italic bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText('SPRAY', 0, 4);
+            // torn top
+            ctx.fillStyle = '#9a9a9a';
+            ctx.beginPath(); ctx.moveTo(-23, -55); ctx.lineTo(-12, -70); ctx.lineTo(-2, -58); ctx.lineTo(8, -74); ctx.lineTo(23, -55); ctx.closePath(); ctx.fill();
+            ctx.restore();
           }
         }
       }
-
-      ctx.clearRect(0, 0, W, H);
-      list.forEach(b => {
-        // shadow on the floor
-        const hgt = Math.max(0, FLOOR - b.y - b.r);
-        ctx.fillStyle = 'rgba(0,0,0,' + (0.18 * Math.max(0.15, 1 - hgt / 700)) + ')';
-        ctx.beginPath(); ctx.ellipse(b.x, FLOOR + 4, b.r * Math.max(0.15, 1 - hgt / 1400), b.r * 0.18, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.save();
-        ctx.translate(b.x, b.y + b.r * b.squash);
-        ctx.scale(1 + b.squash, 1 - b.squash);
-        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-        ctx.fillStyle = b.s.fill; ctx.fill();
-        if (b.s.stroke) { ctx.lineWidth = 4; ctx.strokeStyle = b.s.stroke; ctx.stroke(); }
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.beginPath(); ctx.arc(-b.r * 0.35, -b.r * 0.35, b.r * 0.25, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      });
-      ctx.fillStyle = BLACK; ctx.fillRect(0, FLOOR, W, 4);
     };
+    return explosion(kind);
+  }
+
+  /* ---------------- 2. Books explosion (ספרי לימוד) ---------------- */
+  function books() {
+    const colors = [BLACK, RED, '#3a3a3a', '#8c0900', '#5c5c5c'];
+
+    function drawClosed(p) {
+      const w = p.w, h = p.h, x = -w / 2, y = -h / 2;
+      ctx.fillStyle = p.color; roundRect(ctx, x, y, w, h, 4); ctx.fill();
+      ctx.fillStyle = '#f4f1ea'; ctx.fillRect(x + 10, y + 5, w - 22, h - 10);
+      ctx.strokeStyle = '#cfc9bb'; ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) { const yy = y + 5 + (h - 10) * i / 4; ctx.beginPath(); ctx.moveTo(x + 10, yy); ctx.lineTo(x + w - 12, yy); ctx.stroke(); }
+      ctx.fillStyle = p.color; ctx.fillRect(x, y, 14, h);
+      ctx.fillStyle = p.color === RED ? BLACK : RED; ctx.fillRect(x + 3, y + h * 0.3, 7, h * 0.4);
+    }
+
+    function drawOpen(p) {
+      // an open book seen from the front, its two halves flapping like wings
+      const s = p.w / 2, h = p.w * 0.62;
+      const flap = 0.35 + 0.65 * Math.abs(Math.sin(p.life * 12 + p.phase));
+      for (const dir of [-1, 1]) {
+        ctx.save();
+        ctx.scale(dir * flap, 1);
+        ctx.fillStyle = p.color; ctx.fillRect(0, -h / 2 - 5, s + 6, h + 10); // cover
+        ctx.fillStyle = '#f4f1ea'; ctx.fillRect(0, -h / 2, s, h);           // page
+        ctx.strokeStyle = '#b9b2a2'; ctx.lineWidth = 2;
+        for (let i = 1; i < 6; i++) { const yy = -h / 2 + h * i / 6; ctx.beginPath(); ctx.moveTo(8, yy); ctx.lineTo(s - 8, yy); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.fillStyle = BLACK; ctx.fillRect(-2, -h / 2 - 5, 4, h + 10); // spine
+    }
+
+    function drawPage(p) {
+      ctx.scale(Math.cos(p.life * 9 + p.phase), 1); // fluttering
+      ctx.fillStyle = '#fff'; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.strokeStyle = BLACK; ctx.lineWidth = 2; ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1.5;
+      for (let i = 1; i < 5; i++) { const yy = -p.h / 2 + p.h * i / 5; ctx.beginPath(); ctx.moveTo(-p.w / 2 + 6, yy); ctx.lineTo(p.w / 2 - 6, yy); ctx.stroke(); }
+    }
+
+    const kind = {
+      count: 34, speed: [500, 1400], cycle: 4.2,
+      make(p) {
+        const r = Math.random();
+        p.type = r < 0.45 ? 'closed' : r < 0.7 ? 'open' : 'page';
+        p.color = pick(colors);
+        p.phase = rand(0, 6);
+        if (p.type === 'closed') { p.w = rand(150, 230); p.h = rand(30, 44); }
+        else if (p.type === 'open') { p.w = rand(120, 180); p.vr *= 0.3; }
+        else { p.w = rand(40, 60); p.h = p.w * 1.3; p.vx *= 0.6; p.vy *= 0.6; }
+        return p;
+      },
+      move(p, dt) {
+        if (p.type === 'page') {
+          fly(p, dt, 0.25, 160, 2.6);
+          p.x += Math.sin(p.life * 4 + p.phase) * 60 * dt; // drift
+        } else {
+          fly(p, dt, 0.55, 900, 2.8);
+        }
+      },
+      draw(p) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.type === 'open' ? Math.sin(p.rot) * 0.5 : p.rot);
+        if (p.type === 'closed') drawClosed(p);
+        else if (p.type === 'open') drawOpen(p);
+        else drawPage(p);
+      }
+    };
+    return explosion(kind);
+  }
+
+  /* ---------------- 3. Balls explosion (כדורים קופצים) ---------------- */
+  function balls() {
+    const styles = [
+      { fill: RED, stroke: null }, { fill: BLACK, stroke: null },
+      { fill: '#fff', stroke: BLACK }, { fill: RED, stroke: BLACK }, { fill: '#555', stroke: null }
+    ];
+    const FLOOR = H - 20;
+
+    const kind = {
+      count: 26, speed: [700, 1800], cycle: 4.6,
+      make(p) {
+        p.r = rand(14, 48);
+        p.s = pick(styles);
+        p.squash = 0; p.sqAng = 0;
+        return p;
+      },
+      move(p, dt) {
+        p.vy += 1600 * dt;
+        p.vx *= Math.pow(0.7, dt);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        if (p.y + p.r > FLOOR) { p.y = FLOOR - p.r; p.vy = -Math.abs(p.vy) * 0.78; p.squash = Math.min(0.4, Math.abs(p.vy) / 2600); p.sqAng = 0; }
+        if (p.y - p.r < 0) { p.y = p.r; p.vy = Math.abs(p.vy) * 0.78; p.squash = Math.min(0.4, Math.abs(p.vy) / 2600); p.sqAng = 0; }
+        if (p.x - p.r < 0) { p.x = p.r; p.vx = Math.abs(p.vx) * 0.85; p.squash = Math.min(0.4, Math.abs(p.vx) / 2600); p.sqAng = Math.PI / 2; }
+        if (p.x + p.r > W) { p.x = W - p.r; p.vx = -Math.abs(p.vx) * 0.85; p.squash = Math.min(0.4, Math.abs(p.vx) / 2600); p.sqAng = Math.PI / 2; }
+        p.squash *= Math.pow(0.0005, dt);
+        if (p.life > 3.7) p.alpha -= dt * 2;
+      },
+      draw(p) {
+        // motion streak while flying fast
+        const sp = Math.hypot(p.vx, p.vy);
+        if (sp > 900) {
+          ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = p.r * 1.6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05); ctx.stroke();
+        }
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.sqAng);
+        ctx.scale(1 - p.squash, 1 + p.squash * 0.6);
+        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.s.fill; ctx.fill();
+        if (p.s.stroke) { ctx.lineWidth = 4; ctx.strokeStyle = p.s.stroke; ctx.stroke(); }
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath(); ctx.arc(-p.r * 0.35, -p.r * 0.35, p.r * 0.25, 0, Math.PI * 2); ctx.fill();
+      },
+      under() { ctx.fillStyle = BLACK; ctx.fillRect(0, FLOOR, W, 4); }
+    };
+    return explosion(kind);
+  }
+
+  /* ---------------- 5. Nails explosion (מסמרים) ---------------- */
+  function nails() {
+    const stuck = []; // nails that hit the edges stay stuck there
+
+    function drawNail(len) {
+      // drawn pointing right (+x): tip at +len/2, head at -len/2
+      ctx.fillStyle = '#7d7d7d';
+      ctx.fillRect(-len / 2, -3, len - 10, 6);
+      ctx.beginPath(); ctx.moveTo(len / 2 - 10, -3); ctx.lineTo(len / 2, 0); ctx.lineTo(len / 2 - 10, 3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#3d3d3d';
+      roundRect(ctx, -len / 2 - 4, -11, 7, 22, 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(-len / 2 + 4, -2, len - 18, 1.5);
+    }
+
+    const kind = {
+      count: 60, speed: [900, 2300], cycle: 4.0,
+      onBlast() { stuck.length = 0; },
+      make(p) {
+        p.len = rand(50, 95);
+        p.spin = Math.random() < 0.35; // some tumble, most fly point-first
+        p.vr = p.spin ? rand(-22, 22) : 0;
+        return p;
+      },
+      move(p, dt) {
+        if (p.stuck) { if (p.life > 3.3) p.alpha -= dt * 2; p.wobble *= Math.pow(0.01, dt); return; }
+        const d = Math.pow(0.45, dt);
+        p.vx *= d; p.vy = p.vy * d + 700 * dt;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.rot = p.spin ? p.rot + p.vr * dt : Math.atan2(p.vy, p.vx);
+        const out = p.x < 6 || p.x > W - 6 || p.y < 6 || p.y > H - 6;
+        if (out) {
+          // stick into the edge, point first
+          p.stuck = true; p.wobble = 0.25;
+          p.x = Math.max(6, Math.min(W - 6, p.x)); p.y = Math.max(6, Math.min(H - 6, p.y));
+          if (p.spin) p.rot = Math.atan2(p.vy, p.vx);
+          p.x -= Math.cos(p.rot) * p.len * 0.3; p.y -= Math.sin(p.rot) * p.len * 0.3;
+        }
+        if (p.life > 3.3) p.alpha -= dt * 2;
+      },
+      draw(p) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot + (p.stuck ? Math.sin(p.life * 60) * p.wobble : 0));
+        if (!p.stuck && !p.spin) { // speed lines behind
+          ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-p.len / 2 - 8, 0); ctx.lineTo(-p.len / 2 - 60, 0); ctx.stroke();
+        }
+        drawNail(p.len);
+      }
+    };
+    return explosion(kind);
   }
 
   /* ---------------- 4. RPG flying across with a smoke trail ---------------- */
@@ -331,87 +473,6 @@ const Animations = (function () {
     };
   }
 
-  /* ---------------- 5. Hammering nails into a plank (מסמרים) ---------------- */
-  function nails() {
-    const TOP = 790, BOTTOM = 880, LEFT = 170, RIGHT = 1340;
-    const N = 6, EXPOSED = 66, HITS = 3;
-    const list = [];
-    for (let i = 0; i < N; i++) list.push({ x: LEFT + 120 + i * ((RIGHT - LEFT - 240) / (N - 1)), out: EXPOSED, hits: 0 });
-    const L = 230; // handle length
-    let idx = 0, phase = 'move', pt = 0, angle = 0.9, shake = 0, done = 0;
-    let px = list[0].x + L, sparks = [];
-
-    function headY(n) { return TOP - n.out; }
-
-    function drawNail(n) {
-      const hy = headY(n);
-      ctx.fillStyle = '#7d7d7d'; ctx.fillRect(n.x - 3.5, hy, 7, n.out);
-      ctx.fillStyle = '#4a4a4a'; ctx.beginPath(); ctx.ellipse(n.x, hy, 15, 5, 0, 0, Math.PI * 2); ctx.fill();
-    }
-
-    function drawHammer(pivX, pivY, a) {
-      ctx.save();
-      ctx.translate(pivX, pivY);
-      ctx.rotate(a);
-      ctx.fillStyle = '#8a5a2b'; roundRect(ctx, -L, -8, L + 16, 16, 7); ctx.fill(); // handle
-      ctx.fillStyle = BLACK; roundRect(ctx, -10, -9, 26, 18, 6); ctx.fill(); // grip
-      ctx.fillStyle = '#2b2b2b'; roundRect(ctx, -L - 18, -35, 36, 70, 5); ctx.fill(); // head
-      ctx.fillStyle = RED; ctx.fillRect(-L - 18, 25, 36, 10); // striking face
-      ctx.restore();
-    }
-
-    return function (dt) {
-      const n = list[Math.min(idx, N - 1)];
-      const pivY = headY(n) - 35;
-      if (phase === 'move') {
-        const tx = n.x + L;
-        px += (tx - px) * Math.min(1, dt * 7);
-        angle += (0.9 - angle) * Math.min(1, dt * 7);
-        if (Math.abs(px - tx) < 2) { phase = 'down'; pt = 0; }
-      } else if (phase === 'down') {
-        pt += dt / 0.16; angle = 0.9 * (1 - easeIn(Math.min(1, pt)));
-        if (pt >= 1) {
-          angle = 0; shake = 7;
-          n.hits++; n.out = Math.max(0, EXPOSED - EXPOSED * n.hits / HITS);
-          for (let i = 0; i < 9; i++) sparks.push({ x: n.x, y: headY(n), vx: rand(-260, 260), vy: rand(-320, -60), life: 0 });
-          phase = 'up'; pt = 0;
-        }
-      } else if (phase === 'up') {
-        pt += dt / 0.3; angle = 0.9 * easeOut(Math.min(1, pt));
-        if (pt >= 1) {
-          if (n.hits >= HITS) { idx++; phase = idx >= N ? 'done' : 'move'; done = 0; }
-          else { phase = 'down'; pt = 0; }
-        }
-      } else if (phase === 'done') {
-        done += dt;
-        if (done > 2) { list.forEach(k => { k.out = EXPOSED; k.hits = 0; }); idx = 0; phase = 'move'; }
-      }
-      sparks.forEach(s => { s.life += dt; s.vy += 900 * dt; s.x += s.vx * dt; s.y += s.vy * dt; });
-      sparks = sparks.filter(s => s.life < 0.4);
-      shake *= Math.pow(0.001, dt);
-
-      ctx.clearRect(0, 0, W, H);
-      ctx.save();
-      ctx.translate(gauss() * shake, gauss() * shake);
-      // plank
-      ctx.fillStyle = '#c9a27e'; ctx.fillRect(LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP);
-      ctx.strokeStyle = '#a57f5b'; ctx.lineWidth = 2;
-      for (let i = 0; i < 4; i++) {
-        ctx.beginPath();
-        for (let x = LEFT; x <= RIGHT; x += 20) {
-          const y = TOP + 18 + i * 18 + Math.sin(x / 70 + i) * 4;
-          x === LEFT ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      ctx.strokeStyle = BLACK; ctx.lineWidth = 4; ctx.strokeRect(LEFT, TOP, RIGHT - LEFT, BOTTOM - TOP);
-      list.forEach(drawNail);
-      ctx.restore();
-      ctx.strokeStyle = RED; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      sparks.forEach(s => { ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); ctx.stroke(); });
-      if (phase !== 'done' || done < 0.6) drawHammer(px, pivY, angle);
-    };
-  }
 
   const scenes = { spray, books, balls, rpg, nails };
 
