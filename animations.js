@@ -155,9 +155,9 @@ const Animations = (function () {
 
   /* ---------------- 1. Spray-paint fireworks (ספריי צבע) ---------------- */
   function spray() {
-    // Spray-paint fireworks: the can bursts in the centre and throws out paint
-    // shells; each shell explodes into a firework of fine spray sparks that
-    // leave glowing, fading trails (nothing stays stuck on the screen).
+    // Spray-paint fireworks: a burst in the centre throws out paint shells;
+    // each shell explodes into a firework of fine spray sparks that leave
+    // glowing, fading trails (nothing stays stuck on the screen).
     const layer = document.createElement('canvas');
     layer.width = W; layer.height = H;
     const L = layer.getContext('2d');
@@ -166,7 +166,7 @@ const Animations = (function () {
       ['#ff1f7a', RED], [BLACK, RED], ['#ff6a00', RED], ['#b0006b', '#ff1f7a']
     ];
     let sparks = [];
-    let can = null, lastT = performance.now();
+    let lastT = performance.now();
 
     function burst(x, y, colors, big) {
       const n = big ? 110 : 75;
@@ -190,7 +190,6 @@ const Animations = (function () {
     const kind = {
       count: 9, speed: [650, 1100], cycle: 3.8,
       onBlast() {
-        can = { x: CX, y: CY, vx: rand(-220, 220), vy: -950, rot: 0, vr: rand(-14, 14) };
         burst(CX, CY, [RED, '#ffc400', '#ff8a00'], true);
       },
       make(p) {
@@ -259,19 +258,6 @@ const Animations = (function () {
         });
         ctx.globalAlpha = 1;
 
-        if (can) {
-          can.vy += 1400 * dt; can.x += can.vx * dt; can.y += can.vy * dt; can.rot += can.vr * dt;
-          if (can.y < H + 200) {
-            ctx.save();
-            ctx.translate(can.x, can.y); ctx.rotate(can.rot);
-            roundRect(ctx, -23, -55, 46, 110, 8); ctx.fillStyle = BLACK; ctx.fill();
-            ctx.fillStyle = RED; ctx.fillRect(-23, -18, 46, 34);
-            ctx.fillStyle = '#fff'; ctx.font = 'italic bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText('SPRAY', 0, 4);
-            ctx.fillStyle = '#9a9a9a';
-            ctx.beginPath(); ctx.moveTo(-23, -55); ctx.lineTo(-12, -70); ctx.lineTo(-2, -58); ctx.lineTo(8, -74); ctx.lineTo(23, -55); ctx.closePath(); ctx.fill();
-            ctx.restore();
-          }
-        }
       }
     };
     return explosion(kind);
