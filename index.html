@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#000000">
   <title>חפץ חשוד</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <!-- 3D bag for the home screen (bag3d.js) -->
@@ -24,13 +24,13 @@
       <button class="box btn btn-start" data-go="q1" type="button">התחל</button>
     </section>
 
-    <!-- Question screens: נכון → answer screen, לא נכון → next question (as in the Figma prototype) -->
+    <!-- Question screens: נכון → answer screen, לא נכון → back to the home screen -->
     <section class="screen bag" id="screen-q1" data-screen>
       <a class="home" href="#start" aria-label="חזרה למסך הפתיחה"><img src="assets/corner-down-left.svg" width="48" height="48" alt=""></a>
       <h2 class="box title-q">מה התיק מכיל?</h2>
       <div class="box item">ספריי צבע</div>
       <button class="box btn btn-yes" data-go="a1" type="button">נכון</button>
-      <button class="box btn btn-no" data-go="q2" type="button">לא נכון</button>
+      <button class="box btn btn-no" data-go="start" type="button">לא נכון</button>
     </section>
 
     <section class="screen bag" id="screen-q2" data-screen>
@@ -38,7 +38,7 @@
       <h2 class="box title-q">מה התיק מכיל?</h2>
       <div class="box item">ספרי לימוד</div>
       <button class="box btn btn-yes" data-go="a2" type="button">נכון</button>
-      <button class="box btn btn-no" data-go="q3" type="button">לא נכון</button>
+      <button class="box btn btn-no" data-go="start" type="button">לא נכון</button>
     </section>
 
     <section class="screen bag" id="screen-q3" data-screen>
@@ -46,7 +46,7 @@
       <h2 class="box title-q">מה התיק מכיל?</h2>
       <div class="box item">כדורים קופצים</div>
       <button class="box btn btn-yes" data-go="a3" type="button">נכון</button>
-      <button class="box btn btn-no" data-go="q4" type="button">לא נכון</button>
+      <button class="box btn btn-no" data-go="start" type="button">לא נכון</button>
     </section>
 
     <section class="screen bag" id="screen-q4" data-screen>
@@ -54,7 +54,7 @@
       <h2 class="box title-q">מה התיק מכיל?</h2>
       <div class="box item">RPG</div>
       <button class="box btn btn-yes" data-go="a4" type="button">נכון</button>
-      <button class="box btn btn-no" data-go="q5" type="button">לא נכון</button>
+      <button class="box btn btn-no" data-go="start" type="button">לא נכון</button>
     </section>
 
     <section class="screen bag" id="screen-q5" data-screen>
@@ -62,7 +62,7 @@
       <h2 class="box title-q">מה התיק מכיל?</h2>
       <div class="box item">מסמרים</div>
       <button class="box btn btn-yes" data-go="a5" type="button">נכון</button>
-      <button class="box btn btn-no" data-go="q1" type="button">לא נכון</button>
+      <button class="box btn btn-no" data-go="start" type="button">לא נכון</button>
     </section>
 
     <!-- Answer screens: white, with an animation behind the boxes -->
@@ -110,9 +110,9 @@
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.min.js" } }
   </script>
-  <script src="animations.js?v=15"></script>
-  <script src="typing.js?v=15"></script>
-  <script src="app.js?v=15"></script>
-  <script type="module" src="bag3d.js?v=15"></script>
+  <script src="animations.js?v=16"></script>
+  <script src="typing.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script type="module" src="bag3d.js?v=16"></script>
 </body>
 </html>
