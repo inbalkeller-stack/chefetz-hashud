@@ -153,79 +153,113 @@ const Animations = (function () {
     if (p.x < -300 || p.x > W + 300 || p.y > H + 300 || p.y < -400) p.dead = true;
   }
 
-  /* ---------------- 1. Paint explosion (ספריי צבע) ---------------- */
+  /* ---------------- 1. Spray-paint fireworks (ספריי צבע) ---------------- */
   function spray() {
+    // Spray-paint fireworks: the can bursts in the centre and throws out paint
+    // shells; each shell explodes into a firework of fine spray sparks that
+    // leave glowing, fading trails (nothing stays stuck on the screen).
     const layer = document.createElement('canvas');
     layer.width = W; layer.height = H;
     const L = layer.getContext('2d');
-    const colors = [RED, RED, BLACK, '#b00c00'];
+    const palettes = [
+      [RED, '#ff5a1f'], ['#e0a000', '#ff6a00'], [RED, '#e0a000'],
+      ['#ff1f7a', RED], [BLACK, RED], ['#ff6a00', RED], ['#b0006b', '#ff1f7a']
+    ];
+    let sparks = [];
+    let can = null, lastT = performance.now();
 
-    function splat(x, y, r, color, ang) {
-      L.fillStyle = color;
-      L.globalAlpha = 0.92;
-      L.beginPath();
-      L.ellipse(x, y, r, r * rand(0.7, 1), ang, 0, Math.PI * 2);
-      L.fill();
-      const n = 7 + Math.floor(Math.random() * 6);
+    function burst(x, y, colors, big) {
+      const n = big ? 110 : 75;
+      const power = (big ? 520 : 400) * Math.max(S, 0.7);
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, d = r * rand(1, 2.4);
-        L.beginPath(); L.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * rand(0.08, 0.3), 0, Math.PI * 2); L.fill();
+        const a = i / n * Math.PI * 2 + rand(-0.05, 0.05);
+        const sp = power * (0.55 + Math.random() * 0.45);
+        sparks.push({
+          x, y, px: x, py: y,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 0, max: rand(1.5, 2.3),
+          color: colors[i % colors.length],
+          w: rand(1.6, 3.2)
+        });
       }
-      // a couple of drips running down
-      for (let i = 0; i < 2; i++) {
-        const dx = rand(-r * 0.6, r * 0.6), len = rand(r * 0.8, r * 3);
-        L.fillRect(x + dx - r * 0.08, y, r * 0.16, len);
-        L.beginPath(); L.arc(x + dx, y + len, r * 0.13, 0, Math.PI * 2); L.fill();
-      }
-      L.globalAlpha = 1;
+      // bright core
+      L.fillStyle = 'rgba(255,214,0,0.9)';
+      L.beginPath(); L.arc(x, y, big ? 26 : 18, 0, Math.PI * 2); L.fill();
     }
 
-    // the can itself bursts open and spins away
-    let can = null;
-
     const kind = {
-      count: 70, speed: [500, 1700], cycle: 4.4,
+      count: 9, speed: [650, 1100], cycle: 3.8,
       onBlast() {
-        // older paint fades so the screen doesn't fill up
-        L.globalCompositeOperation = 'destination-out';
-        L.fillStyle = 'rgba(0,0,0,0.55)';
-        L.fillRect(0, 0, W, H);
-        L.globalCompositeOperation = 'source-over';
-        can = { x: CX, y: CY, vx: rand(-200, 200), vy: -900, rot: 0, vr: rand(-14, 14) };
+        can = { x: CX, y: CY, vx: rand(-220, 220), vy: -950, rot: 0, vr: rand(-14, 14) };
+        burst(CX, CY, [RED, '#ffc400', '#ff8a00'], true);
       },
       make(p) {
-        p.r = rand(7, 22);
-        p.color = pick(colors);
+        p.fuse = rand(0.35, 1.5); // staggered bursts
+        p.colors = pick(palettes);
         p.trail = [];
-        p.stopAt = rand(0.25, 0.75);
         return p;
       },
       move(p, dt) {
-        p.trail.push([p.x, p.y]);
-        if (p.trail.length > 6) p.trail.shift();
-        const d = Math.pow(0.05, dt);
-        p.vx *= d; p.vy = p.vy * d + 500 * dt;
+        const d = Math.pow(0.12, dt);
+        p.vx *= d; p.vy = p.vy * d + 260 * dt;
         p.x += p.vx * dt; p.y += p.vy * dt;
-        const hitWall = p.x < 0 || p.x > W || p.y < 0 || p.y > H;
-        if (p.life > p.stopAt || hitWall) {
-          splat(Math.max(0, Math.min(W, p.x)), Math.max(0, Math.min(H, p.y)), p.r * rand(1.4, 2.4), p.color, Math.atan2(p.vy, p.vx));
-          p.dead = true;
+        // spray-dot trail behind the rising shell
+        L.fillStyle = p.colors[0];
+        for (let k = 0; k < 4; k++) {
+          L.globalAlpha = 0.5;
+          L.beginPath(); L.arc(p.x + gauss() * 4, p.y + gauss() * 4, rand(0.8, 1.8), 0, Math.PI * 2); L.fill();
         }
+        L.globalAlpha = 1;
+        if (p.life > p.fuse) { burst(p.x, p.y, p.colors, false); p.dead = true; }
       },
       draw(p) {
-        // stretched drop + trail
-        ctx.strokeStyle = p.color; ctx.lineCap = 'round';
-        for (let i = 1; i < p.trail.length; i++) {
-          ctx.lineWidth = p.r * (i / p.trail.length);
-          ctx.beginPath(); ctx.moveTo(p.trail[i - 1][0], p.trail[i - 1][1]); ctx.lineTo(p.trail[i][0], p.trail[i][1]); ctx.stroke();
-        }
-        ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe9a8';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.colors[0];
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill();
       },
       under() {
+        const now = performance.now();
+        const dt = Math.min((now - lastT) / 1000, 0.05);
+        lastT = now;
+        // fade the trails a little every frame: glowing streaks, no stains
+        L.globalCompositeOperation = 'destination-out';
+        L.fillStyle = 'rgba(0,0,0,' + Math.min(1, 2.6 * dt) + ')';
+        L.fillRect(0, 0, W, H);
+        L.globalCompositeOperation = 'source-over';
+
+        sparks.forEach(s => {
+          s.life += dt;
+          const d = Math.pow(0.3, dt);
+          s.vx *= d; s.vy = s.vy * d + 140 * dt;
+          s.px = s.x; s.py = s.y;
+          s.x += s.vx * dt; s.y += s.vy * dt;
+          const k = 1 - s.life / s.max;
+          if (k <= 0) return;
+          L.globalAlpha = Math.min(1, Math.max(0, k) * 1.3);
+          L.strokeStyle = s.color; L.lineWidth = s.w * (0.6 + k * 0.6); L.lineCap = 'round';
+          L.beginPath(); L.moveTo(s.px, s.py); L.lineTo(s.x, s.y); L.stroke();
+          // fine spray mist around each spark
+          L.fillStyle = s.color;
+          L.globalAlpha = Math.max(0, k) * 0.45;
+          L.beginPath(); L.arc(s.x + gauss() * 6, s.y + gauss() * 6, rand(0.5, 1.3), 0, Math.PI * 2); L.fill();
+        });
+        L.globalAlpha = 1;
+        sparks = sparks.filter(s => s.life < s.max);
+        if (!sparks.length) L.clearRect(0, 0, W, H); // no faint leftovers
         ctx.drawImage(layer, 0, 0, W, H);
+
+        // glitter: bright heads twinkling near the end of their life
+        sparks.forEach(s => {
+          const k = 1 - s.life / s.max;
+          if (k < 0.45 && Math.random() < 0.5) return;
+          ctx.globalAlpha = Math.min(1, k * 1.4);
+          ctx.fillStyle = k < 0.45 ? '#ffe9a8' : s.color;
+          ctx.beginPath(); ctx.arc(s.x, s.y, s.w * 0.9, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
         if (can) {
-          const dt = 1 / 60;
           can.vy += 1400 * dt; can.x += can.vx * dt; can.y += can.vy * dt; can.rot += can.vr * dt;
           if (can.y < H + 200) {
             ctx.save();
@@ -233,7 +267,6 @@ const Animations = (function () {
             roundRect(ctx, -23, -55, 46, 110, 8); ctx.fillStyle = BLACK; ctx.fill();
             ctx.fillStyle = RED; ctx.fillRect(-23, -18, 46, 34);
             ctx.fillStyle = '#fff'; ctx.font = 'italic bold 15px Arial'; ctx.textAlign = 'center'; ctx.fillText('SPRAY', 0, 4);
-            // torn top
             ctx.fillStyle = '#9a9a9a';
             ctx.beginPath(); ctx.moveTo(-23, -55); ctx.lineTo(-12, -70); ctx.lineTo(-2, -58); ctx.lineTo(8, -74); ctx.lineTo(23, -55); ctx.closePath(); ctx.fill();
             ctx.restore();
