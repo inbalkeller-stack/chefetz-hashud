@@ -166,45 +166,6 @@ button, a { touch-action: manipulation; }
 .sound.muted .sound-btn svg { opacity: 0.75; }
 .stage.portrait .sound, .stage.short .sound { right: 24px; top: 24px; }
 
-/* ---------- Score next to the back arrow (score.js) ---------- */
-.score {
-  position: absolute;
-  left: 126px; top: 54px;
-  height: 68px;
-  min-width: 110px;
-  padding: 0 16px;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: var(--black);
-  color: var(--red);
-  font-style: italic;
-  font-size: 40px;
-  line-height: 1;
-  z-index: 4;
-  pointer-events: none;
-}
-.score.visible { display: flex; }
-.stage.portrait .score, .stage.short .score { left: 104px; top: 24px; }
-.star {
-  position: absolute;
-  z-index: 5;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.star svg path { stroke: #000; stroke-width: 1.2; stroke-linejoin: round; }
-.star.red svg path { fill: var(--red); }
-.star.gold svg path { fill: #ffc400; }
-.spark {
-  position: absolute;
-  width: 10px; height: 10px;
-  border-radius: 50%;
-  background: #ffc400;
-  border: 1.5px solid #000;
-  z-index: 5;
-  pointer-events: none;
-}
-
 /* ---------- 3D bag home screen (bag3d.js) ---------- */
 #bag3d {
   position: fixed;
