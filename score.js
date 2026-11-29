@@ -53,7 +53,9 @@
     const a = center(fromEl), b = center(box);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const n = reduce ? 0 : 16;
-    let landed = 0;
+    let landed = 0, done = false;
+    const once = () => { if (!done) { done = true; bump(); } };
+    setTimeout(once, 1900); // in case animations are paused (e.g. a hidden tab)
     for (let i = 0; i < n; i++) {
       const s = document.createElement('div');
       s.className = 'star ' + (i % 3 === 0 ? 'gold' : 'red');
@@ -77,10 +79,10 @@
       ], { duration: 1100 + i * 45, delay: i * 35, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
       anim.onfinish = () => {
         s.remove();
-        if (++landed === 1) bump();
+        if (++landed === 1) once();
       };
     }
-    if (!n) bump();
+    if (!n) once();
   }
 
   function bump() {
