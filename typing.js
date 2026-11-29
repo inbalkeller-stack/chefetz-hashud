@@ -87,8 +87,8 @@ const Typing = (function () {
     cancel();
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const title = screen.querySelector('.title-start, .title-q');
-    const item = screen.querySelector('.item');
-    const buttons = screen.querySelectorAll('.btn');
+    const item = screen.querySelector('.item, .hint');
+    const buttons = [...screen.querySelectorAll('.btn')].filter(b => b.offsetParent !== null);
     let t = 200; // let the screen fade in first
     if (title) t = typeBox(title, t) + GAP_MS;
     if (item) t = typeBox(item, t) + GAP_MS;

@@ -42,6 +42,8 @@
     const anim = current.dataset.anim;
     if (anim) Animations.start(anim, current.querySelector('canvas.anim'));
     Typing.run(current);
+    document.body.classList.toggle('on-start', id === 'start');
+    window.dispatchEvent(new CustomEvent('screenchange', { detail: id }));
   }
 
   function route() {

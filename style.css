@@ -135,6 +135,35 @@ button, a { touch-action: manipulation; }
 }
 .home img { display: block; width: 48px; height: 48px; }
 
+/* ---------- 3D bag home screen (bag3d.js) ---------- */
+#bag3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: none;
+  touch-action: none;
+}
+#bag3d canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+body.has3d.on-start #bag3d { display: block; }
+.stage { z-index: 1; }
+body.has3d.on-start .stage,
+body.has3d #screen-start { pointer-events: none; }
+body.has3d #screen-start .box { pointer-events: auto; }
+body.has3d #screen-start::before { display: none; }   /* no photo behind the 3D bag */
+body.has3d .btn-start { display: none; }
+body:not(.has3d) .hint { display: none; }
+
+.hint {
+  font-size: 26px;
+  width: 400px; height: 50px;
+  left: 556px; top: 905px;
+}
+body.has3d .title-start { top: 28px; }
+.stage.portrait .hint { left: 100px; top: calc(var(--frame-h) - 86px); }
+body.has3d .stage.portrait .title-start { top: 36px; }
+.stage.short .hint { left: calc(var(--frame-w) / 2 - 200px); top: 455px; }
+body.has3d .stage.short .title-start { top: 14px; }
+
 /* Typewriter cursor (typing.js) */
 .tw { display: inline-block; }
 .tw-caret {
