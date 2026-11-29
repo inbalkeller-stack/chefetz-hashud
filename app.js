@@ -12,7 +12,7 @@
   function fit() {
     const de = document.documentElement;
     const vw = de.clientWidth || window.innerWidth, vh = de.clientHeight || window.innerHeight;
-    const portrait = vw / vh < 0.85;
+    const portrait = vw / vh < 1.05;
     const short = !portrait && vh < 560; // phone held sideways
     let fw = 1512, fh = 982;
     if (portrait) { fw = 600; fh = Math.max(860, Math.round(600 * vh / vw)); }
@@ -21,7 +21,14 @@
     stage.classList.toggle('short', short);
     stage.style.setProperty('--frame-w', fw + 'px');
     stage.style.setProperty('--frame-h', fh + 'px');
-    stage.style.setProperty('--scale', Math.min(vw / fw, vh / fh));
+    const scale = Math.min(vw / fw, vh / fh);
+    stage.style.setProperty('--scale', scale);
+    // the 3D bag canvas covers exactly the same area as the stage
+    const bag = document.getElementById('bag3d');
+    if (bag) {
+      const w = fw * scale, h = fh * scale;
+      Object.assign(bag.style, { width: w + 'px', height: h + 'px', left: (vw - w) / 2 + 'px', top: (vh - h) / 2 + 'px' });
+    }
     const key = fw + 'x' + fh;
     if (key !== frameKey) {
       frameKey = key;
