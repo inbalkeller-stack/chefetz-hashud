@@ -1,17 +1,17 @@
-// 3D backpack on the home screen, modelled on the reference bag:
-// a soft egg-shaped body, light grey fabric with a dark bottom, layered front
-// compartments with curved zippers (the front one in blue), a top loop and
-// padded shoulder straps. Each compartment, and the side pocket, opens a question.
-// Drag to turn the bag; click (or tap) a compartment to open it.
+// 3D school backpack on the home screen, modelled on the olive backpack in the
+// Figma design: a soft rounded body in matte olive nylon, a darker base, an upper
+// front compartment with dark corner panels, a front pocket crossed by two webbing
+// straps, mesh side pockets, orange zipper pulls, a top handle and padded straps.
+// Five pockets, each opening one question. Drag to turn the bag; click a pocket.
 import * as THREE from 'three';
 
-const GREY = 0xb8bbbd;       // light fabric
-const DARK = 0x3b3f45;       // dark panels and bottom
-const NAVY = 0x22273a;       // straps
-const ZIP = 0x2b2e33;        // regular zippers
-const BLUE = 0x3d5cff;       // accent zipper
-const GLOW = 0xf61000;       // hover glow, the game's red
-const RED_C = new THREE.Color(GLOW);
+const OLIVE = 0x5c6157;      // main nylon
+const OLIVE_D = 0x4a4f46;    // base, side pockets
+const PANEL = 0x3b3e40;      // dark grey corner panels
+const WEB = 0x44493f;        // webbing straps
+const ZIP = 0x2c2f2b;        // zipper tracks
+const ORANGE = 0xff5b1f;     // zipper pulls
+const RED = new THREE.Color(0xf61000); // the game's red, for hover
 
 const host = document.getElementById('bag3d');
 let renderer;
@@ -24,316 +24,379 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 host.appendChild(renderer.domElement);
 document.body.classList.add('has3d');
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
 
-/* ---------- lights ---------- */
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9fa6, 1.4));
-const key = new THREE.DirectionalLight(0xffffff, 2.4);
-key.position.set(-3, 5, 6);
+/* ---------- soft studio light ---------- */
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b4a8, 1.7));
+const key = new THREE.DirectionalLight(0xfff6ec, 1.9);
+key.position.set(-2.5, 4, 6);
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
 key.shadow.camera.left = -4; key.shadow.camera.right = 4;
 key.shadow.camera.top = 4; key.shadow.camera.bottom = -4;
-key.shadow.radius = 8;
-key.shadow.bias = -0.0005;
+key.shadow.radius = 10;
+key.shadow.bias = -0.0006;
 scene.add(key);
-const rim = new THREE.DirectionalLight(0xdfe6ff, 1.1);
-rim.position.set(5, 3, -4);
-scene.add(rim);
+const fill = new THREE.DirectionalLight(0xeef3ff, 0.8);
+fill.position.set(4, 1.5, 3);
+scene.add(fill);
 
-/* ---------- fabric texture (procedural canvas weave + noise) ---------- */
-function fabricTexture() {
+/* ---------- textures (procedural) ---------- */
+function weave() {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
+  c.width = c.height = 128;
   const g = c.getContext('2d');
-  const img = g.createImageData(256, 256);
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
-    const weave = ((x >> 1) + (y >> 1)) % 2 ? 16 : 0;
-    const v = 200 + weave + Math.random() * 39;
-    const i = (y * 256 + x) * 4;
+  const img = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const v = 210 + ((x + y) % 2 ? 14 : 0) + Math.random() * 20;
+    const i = (y * 128 + x) * 4;
     img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(4, 4);
+  t.repeat.set(10, 10);
   return t;
 }
-const bump = fabricTexture();
-const fabric = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.93, metalness: 0, bumpMap: bump, bumpScale: 0.015, ...extra });
-const matStrap = fabric(NAVY);
-const matDark = fabric(DARK);
-const matZip = new THREE.MeshStandardMaterial({ color: ZIP, roughness: 0.6 });
-const matBlue = new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.35, emissive: BLUE, emissiveIntensity: 0.15 });
-const matInside = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 1, side: THREE.DoubleSide });
-const matMetal = new THREE.MeshStandardMaterial({ color: 0xa8a8a8, roughness: 0.3, metalness: 0.85 });
-
+function meshNet() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#5a5a5a';
+  for (let y = 0; y < 64; y += 8) for (let x = (y / 8) % 2 ? 4 : 0; x < 64; x += 8) { g.beginPath(); g.arc(x + 2, y + 2, 2.2, 0, Math.PI * 2); g.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const bump = weave();
+const net = meshNet();
+const nylon = (extra = {}) => new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.78, metalness: 0, bumpMap: bump, bumpScale: 0.004, ...extra });
+const matWeb = new THREE.MeshStandardMaterial({ color: WEB, roughness: 0.85, bumpMap: bump, bumpScale: 0.006, side: THREE.DoubleSide });
+const matStitch = new THREE.MeshStandardMaterial({ color: 0x353930, roughness: 0.9 });
+const matBlack = new THREE.MeshStandardMaterial({ color: 0x1d1f1c, roughness: 0.55 });
+const matOrange = new THREE.MeshStandardMaterial({ color: ORANGE, roughness: 0.55 });
+const matInside = new THREE.MeshStandardMaterial({ color: 0x111211, roughness: 1, side: THREE.DoubleSide });
+const matPatch = new THREE.MeshStandardMaterial({ color: 0x2f3140, roughness: 0.6 });
+const matWhite = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 });
 const shadowy = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 
-/* ---------- egg-shaped shells ----------
-   A sphere stretched into a soft egg: rounder at the bottom, flatter at the back,
-   with a flat base. The same function places zippers on the surface. */
-function eggPoint(p, s) {
-  let { x, y, z } = p;
-  const by = Math.max(0, -y);                  // 0..1 towards the bottom
-  x *= s.w * (1 + 0.12 * by);                  // wider at the bottom
-  z *= z > 0 ? s.d : s.d * s.back;             // flatter back
-  y *= s.h;
-  if (y < -s.h * 0.86) y = -s.h * 0.86 + (y + s.h * 0.86) * 0.25; // flat base
-  return new THREE.Vector3(x, y, z);
+/* ---------- body surface ----------
+   A rounded box (super-ellipsoid) reached by projecting directions from the centre,
+   a little narrower and slimmer at the top. */
+const B = { w: 1.18, h: 1.72, d: 0.56, back: 0.42, n: 3.4 };
+function surf(u) {
+  const c = u.z > 0 ? B.d : B.back;
+  const k = Math.pow(Math.pow(Math.abs(u.x / B.w), B.n) + Math.pow(Math.abs(u.y / B.h), B.n) + Math.pow(Math.abs(u.z / c), B.n), 1 / B.n);
+  const p = u.clone().divideScalar(k);
+  const ty = (p.y / B.h + 1) / 2;               // 0 bottom .. 1 top
+  p.x *= 1.04 - 0.16 * ty * ty;                  // narrower top
+  p.z *= 1 - 0.18 * Math.max(0, ty - 0.55);      // slimmer near the top
+  return p;
 }
+function surfNormal(p) {
+  const c = p.z > 0 ? B.d : B.back, n = B.n;
+  return new THREE.Vector3(
+    Math.sign(p.x) * Math.pow(Math.abs(p.x / B.w), n - 1) / B.w,
+    Math.sign(p.y) * Math.pow(Math.abs(p.y / B.h), n - 1) / B.h,
+    Math.sign(p.z) * Math.pow(Math.abs(p.z / c), n - 1) / c
+  ).normalize();
+}
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const C = { olive: new THREE.Color(OLIVE), base: new THREE.Color(OLIVE_D), panel: new THREE.Color(PANEL) };
 
-function eggGeometry(s, darkBelow = -0.5, darkTop = null) {
-  const geo = new THREE.SphereGeometry(1, 72, 54);
+function bodyGeometry() {
+  const geo = new THREE.SphereGeometry(1, 160, 120);
   const pos = geo.attributes.position;
-  const colors = [];
-  const light = new THREE.Color(GREY), dark = new THREE.Color(DARK);
+  const col = [];
   for (let i = 0; i < pos.count; i++) {
-    const u = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
-    const v = eggPoint(u, s);
-    pos.setXYZ(i, v.x, v.y, v.z);
-    // two-tone fabric: dark bottom (and optionally a dark top panel at the front)
-    const k = 1 - Math.min(1, Math.max(0, (u.y - darkBelow + 0.05) / 0.1));
-    const c = light.clone().lerp(dark, k);
-    colors.push(c.r, c.g, c.b);
+    const p = surf(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+    pos.setXYZ(i, p.x, p.y, p.z);
+    const c = C.olive.clone().lerp(C.base, 1 - smooth(-1.42, -1.36, p.y));   // darker base
+    col.push(c.r, c.g, c.b);
   }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();
   return geo;
 }
 
-// A zipper running round the front rim of a shell, like an upside-down U
-function zipperCurve(s, offset, theta, from = -62, to = 242) {
-  const pts = [];
-  const st = Math.sin(THREE.MathUtils.degToRad(theta)), ct = Math.cos(THREE.MathUtils.degToRad(theta));
-  for (let i = 0; i <= 70; i++) {
-    const a = THREE.MathUtils.degToRad(from + (to - from) * i / 70);
-    const u = new THREE.Vector3(Math.cos(a) * st, Math.sin(a) * st, ct);
-    pts.push(eggPoint(u, s).multiplyScalar(1.012).add(offset));
-  }
-  return new THREE.CatmullRomCurve3(pts);
-}
-
 /* ---------- the bag ---------- */
 const bag = new THREE.Group();
-bag.rotation.y = -0.45;
 scene.add(bag);
+bag.add(shadowy(new THREE.Mesh(bodyGeometry(), nylon())));
 
-// main body
-const BODY = { w: 1.2, h: 1.72, d: 0.62, back: 0.75 };
-const body = shadowy(new THREE.Mesh(eggGeometry(BODY, -0.62), fabric(0xffffff, { vertexColors: true })));
-bag.add(body);
-
-// back panel (dark, padded)
-const backPanel = shadowy(new THREE.Mesh(eggGeometry({ w: 1.05, h: 1.55, d: 0.2, back: 1 }, 2), matDark));
-backPanel.position.set(0, 0.02, -0.45);
-bag.add(backPanel);
-
-// top carry loop
+// seam above the base
 {
-  const loop = shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 12, 36, Math.PI), fabric(0xa9acaf)));
-  loop.scale.set(1, 1.1, 2.2);
-  loop.position.set(0, 1.6, -0.08);
-  loop.rotation.y = 0.0;
+  const pts = [];
+  for (let i = 0; i < 120; i++) {
+    const a = i / 120 * Math.PI * 2;
+    let u = new THREE.Vector3(Math.cos(a), -0.6, Math.sin(a)).normalize();
+    let p = surf(u);
+    for (let k = 0; k < 8; k++) { u = new THREE.Vector3(u.x, u.y * (-1.38 / p.y), u.z).normalize(); p = surf(u); }
+    pts.push(p.addScaledVector(surfNormal(p), 0.01));
+  }
+  bag.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, 0.018, 6, true), matStitch)));
+}
+
+// top carry handle: flat webbing loop
+{
+  const loop = shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 10, 36, Math.PI), matBlack));
+  loop.scale.set(1, 1.15, 2.4);
+  loop.position.set(0, 1.6, -0.1);
   bag.add(loop);
 }
 
 // padded shoulder straps
 function strap(x) {
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(x * 0.42, 1.32, -0.42),
-    new THREE.Vector3(x * 0.62, 1.05, -0.95),
-    new THREE.Vector3(x * 0.72, 0.1, -1.08),
-    new THREE.Vector3(x * 0.8, -0.95, -0.92),
-    new THREE.Vector3(x * 0.92, -1.3, -0.5)
+    new THREE.Vector3(x * 0.38, 1.5, -0.38),
+    new THREE.Vector3(x * 0.58, 1.2, -0.72),
+    new THREE.Vector3(x * 0.72, 0.3, -0.84),
+    new THREE.Vector3(x * 0.82, -0.8, -0.76),
+    new THREE.Vector3(x * 0.95, -1.35, -0.42)
   ]);
-  const m = shadowy(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.13, 12, false), matStrap));
-  m.scale.x = 1;
-  bag.add(m);
+  bag.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.14, 12, false), new THREE.MeshStandardMaterial({ color: OLIVE_D, roughness: 0.8, bumpMap: bump, bumpScale: 0.004 }))));
 }
 strap(-1); strap(1);
 
-// main compartment zipper on the body itself
-bag.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(zipperCurve(BODY, new THREE.Vector3(), 74, -70, 250), 140, 0.028, 6, false), matZip)));
-
-/* ---------- compartments: stepped layers on the front of the body ----------
-   Each compartment is a patch of the body's own surface, raised a little above
-   the one behind it. Patches are round caps tilted downwards, so that, like on
-   the reference bag, every zipper runs from the bottom on one side, over the top,
-   and down to the bottom on the other side. */
+/* ---------- pockets ----------
+   A pocket is a rounded-rectangle patch of the body surface, seen from the front,
+   the side or the top. It is raised by `level` steps, has a zipper along its edge
+   (open at the hinge side) and opens by tipping about its hinge. */
 const pockets = [];
-const STEP = 0.07; // thickness of one compartment layer
+const STEP = 0.07;
 
-function addPull(group, pos, mat) {
-  const pull = new THREE.Group();
-  const tab = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.025), mat));
-  tab.position.y = -0.1;
-  pull.add(tab);
-  pull.add(shadowy(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.01, 6, 12), matMetal)));
-  pull.position.copy(pos);
-  group.add(pull);
-  return pull;
+// The point of the body surface whose two "view" coordinates are (a1, a2):
+// front: (x, y) with z > 0; side: (z, y) with x on side `sgn`; top: (x, z) with y > 0
+function surfAt(view, a1, a2, sgn = 1) {
+  let u = view === 'front' ? new THREE.Vector3(a1, a2, 0.6)
+        : view === 'side' ? new THREE.Vector3(sgn * 0.9, a2, a1)
+        : new THREE.Vector3(a1, 1.4, a2);
+  u.normalize();
+  let p = surf(u);
+  for (let k = 0; k < 14; k++) {
+    if (view === 'front') u = new THREE.Vector3(u.x * (a1 / (p.x || 1e-6)), u.y * (a2 / (p.y || 1e-6)), u.z);
+    else if (view === 'side') u = new THREE.Vector3(u.x, u.y * (a2 / (p.y || 1e-6)), u.z * (a1 / (p.z || 1e-6)));
+    else u = new THREE.Vector3(u.x * (a1 / (p.x || 1e-6)), u.y, u.z * (a2 / (p.z || 1e-6)));
+    if (a1 === 0) { if (view === 'side') u.z = 0; else u.x = 0; }
+    u.normalize();
+    p = surf(u);
+  }
+  return p;
 }
 
-// outward direction of the body surface at a point (ellipsoid gradient)
-function bodyNormal(v) {
-  return new THREE.Vector3(v.x / (BODY.w * BODY.w), v.y / (BODY.h * BODY.h), v.z / (BODY.d * BODY.d)).normalize();
+// squircle mapping of (r, ang) into the pocket's rectangle
+const M = 4;
+function squircle(r, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  return [r * Math.sign(c) * Math.pow(Math.abs(c), 2 / M), r * Math.sign(s) * Math.pow(Math.abs(s), 2 / M)];
 }
 
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function pocket({ q, view, sgn = 1, c1, c2, a, b, level, gap = 0.35, colorFn, extras }) {
+  const EDGE = 0.07;
+  const lift = r => STEP * (level - 1) + STEP * smooth(1, 1 - EDGE, r);
+  const at = (r, ang, extra = 0) => {
+    const [s1, s2] = squircle(r, ang);
+    const p = surfAt(view, c1 + a * s1, c2 + b * s2, sgn);
+    return p.addScaledVector(surfNormal(p), lift(r) + extra);
+  };
 
-// A round patch of the body surface around `axis`, out to the angle `theta`,
-// built on a polar grid so its edge is a clean curve. `raise(polar)` lifts it.
-function capPatch(level, axis, theta, colorFn, raise) {
-  const R = 48, S = 192;
-  const e1 = new THREE.Vector3(1, 0, 0);
-  const e2 = new THREE.Vector3().crossVectors(axis, e1).normalize();
-  const verts = [], colors = [], faces = [];
-  for (let j = 0; j <= R; j++) {
-    const pol = theta * j / R;
-    for (let i = 0; i < S; i++) {
-      const ang = i / S * Math.PI * 2;
-      const u = axis.clone().multiplyScalar(Math.cos(pol))
-        .addScaledVector(e1, Math.cos(ang) * Math.sin(pol))
-        .addScaledVector(e2, Math.sin(ang) * Math.sin(pol));
-      const v = eggPoint(u, BODY);
-      v.addScaledVector(bodyNormal(v), STEP * (level - 1) + STEP * raise(pol));
-      verts.push(v.x, v.y, v.z);
-      const c = colorFn(u);
-      colors.push(c.r, c.g, c.b);
-    }
+  // patch geometry on a polar grid
+  const R = 40, S = 200, verts = [], cols = [], uvs = [], faces = [];
+  for (let j = 0; j <= R; j++) for (let i = 0; i < S; i++) {
+    const r = j / R, ang = i / S * Math.PI * 2;
+    const p = at(r, ang);
+    verts.push(p.x, p.y, p.z);
+    const [s1, s2] = squircle(r, ang);
+    uvs.push(s1 * a * 2, s2 * b * 2);
+    const col = (colorFn || (() => C.olive))(p, r, ang, s1, s2);
+    cols.push(col.r, col.g, col.b);
   }
   for (let j = 0; j < R; j++) for (let i = 0; i < S; i++) {
-    const a = j * S + i, b = j * S + (i + 1) % S, c = (j + 1) * S + i, d = (j + 1) * S + (i + 1) % S;
-    faces.push(a, c, b, b, c, d);
+    const A = j * S + i, B2 = j * S + (i + 1) % S, Cc = (j + 1) * S + i, D = (j + 1) * S + (i + 1) % S;
+    faces.push(A, Cc, B2, B2, Cc, D);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(faces);
   geo.computeVertexNormals();
-  return geo;
-}
+  if (view === 'side' && sgn < 0) { /* winding flips on the left side */ geo.index.array.reverse(); geo.computeVertexNormals(); }
 
-function compartment({ q, level, theta, tilt, darkTop = null, accent = false }) {
-  const axis = new THREE.Vector3(0, -Math.tan(THREE.MathUtils.degToRad(tilt)), 1).normalize();
-  const T = THREE.MathUtils.degToRad(theta);
-  const edge = THREE.MathUtils.degToRad(3.5); // rounded step at the edge
-  const light = new THREE.Color(GREY), dark = new THREE.Color(DARK);
-  // two-tone fabric with soft edges: dark bottom, and a dark upper panel on the front pockets
-  const colorFn = u => {
-    let k = 1 - smooth(-0.7, -0.6, u.y);
-    if (darkTop !== null) k = Math.max(k, smooth(darkTop - 0.03, darkTop + 0.03, u.y));
-    return light.clone().lerp(dark, k);
-  };
-  const raise = pol => smooth(T, T - edge, pol);
-
-  // the bottom of the cap = hinge line; the compartment tips forward around it
-  const e1 = new THREE.Vector3(1, 0, 0);
-  const e2 = new THREE.Vector3().crossVectors(axis, e1).normalize(); // points up the cap
-  const sinT = Math.sin(THREE.MathUtils.degToRad(theta));
-  const capPoint = (ang, shrink = 1) => {
-    const st = sinT * shrink, ct = Math.sqrt(1 - st * st);
-    return axis.clone().multiplyScalar(ct).addScaledVector(e1, Math.cos(ang) * st).addScaledVector(e2, Math.sin(ang) * st).normalize();
-  };
-  const hingeU = capPoint(-Math.PI / 2);
-  const hingeAt = eggPoint(hingeU, BODY);
-
+  // hinge at the bottom middle (for the top pocket: the back middle)
+  const HINGE = -Math.PI / 2;
+  const hp = at(1, HINGE);
   const pivot = new THREE.Group();
-  pivot.position.copy(hingeAt);
+  pivot.position.copy(hp);
   bag.add(pivot);
   const inner = new THREE.Group();
-  inner.position.copy(hingeAt).negate();
+  inner.position.copy(hp).negate();
   pivot.add(inner);
 
-  const mat = fabric(0xffffff, { vertexColors: true, emissive: GLOW, emissiveIntensity: 0 });
-  inner.add(shadowy(new THREE.Mesh(capPatch(level, axis, T, colorFn, raise), mat)));
+  const mat = nylon({ emissive: RED, emissiveIntensity: 0, side: THREE.DoubleSide });
+  const patch = shadowy(new THREE.Mesh(geo, mat));
+  inner.add(patch);
 
-  // dark inside, revealed when the layer tips open
-  const insideGeo = capPatch(level - 1, axis, T * 0.97, () => new THREE.Color(0x0b0b0d), () => 0.06);
-  bag.add(new THREE.Mesh(insideGeo, matInside));
+  // dark inside, seen when it opens
+  {
+    const iv = [], fi = [];
+    const R2 = 12;
+    for (let j = 0; j <= R2; j++) for (let i = 0; i < S; i += 4) {
+      const [s1, s2] = squircle(0.95 * j / R2, i / S * Math.PI * 2);
+      const p = surfAt(view, c1 + a * s1, c2 + b * s2, sgn);
+      p.addScaledVector(surfNormal(p), STEP * (level - 1) + 0.02);
+      iv.push(p.x, p.y, p.z);
+    }
+    const S2 = S / 4;
+    for (let j = 0; j < R2; j++) for (let i = 0; i < S2; i++) {
+      const A = j * S2 + i, B2 = j * S2 + (i + 1) % S2, Cc = (j + 1) * S2 + i, D = (j + 1) * S2 + (i + 1) % S2;
+      fi.push(A, Cc, B2, B2, Cc, D);
+    }
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(iv, 3));
+    g2.setIndex(fi);
+    bag.add(new THREE.Mesh(g2, matInside));
+  }
 
-  // zipper along the edge of the raised layer: an upside-down U
+  // zipper along the edge, open around the hinge
   const pts = [];
-  const zipPol = T - edge * 0.55;
-  const shrink = Math.sin(zipPol) / sinT;
-  for (let i = 0; i <= 120; i++) {
-    const ang = -Math.PI / 2 + 0.3 + (2 * Math.PI - 0.6) * i / 120;
-    const u = capPoint(ang, shrink);
-    const v = eggPoint(u, BODY);
-    v.addScaledVector(bodyNormal(v), STEP * (level - 1) + STEP * raise(zipPol) + 0.014);
-    pts.push(v);
+  for (let i = 0; i <= 160; i++) {
+    const ang = HINGE + gap + (2 * Math.PI - 2 * gap) * i / 160;
+    pts.push(at(1 - EDGE * 0.5, ang, 0.012));
   }
   const curve = new THREE.CatmullRomCurve3(pts);
-  const zipMat = (accent ? matBlue : matZip).clone();
-  inner.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(curve, 180, accent ? 0.032 : 0.024, 8, false), zipMat)));
-  const pull = addPull(inner, curve.getPointAt(0.06), zipMat);
+  const zipMat = new THREE.MeshStandardMaterial({ color: ZIP, roughness: 0.6 });
+  inner.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(curve, 240, 0.02, 6, false), zipMat)));
+  const p0 = curve.getPointAt(0.1);
+  const pull = zipPull(p0, surfNormal(p0));
+  inner.add(pull);
 
-  const p = { q, hinge: pivot, axis: 'x', mats: [mat], zipMat, zipColor: zipMat.color.clone(), pull, curve, open: 0, target: 0, hover: 0 };
-  pivot.traverse(o => { o.userData.pocket = p; });
-  pockets.push(p);
+  if (extras) extras(inner, patch);
+
+  const pk = { q, hinge: pivot, mats: [mat], zipMat, pull, curve, open: 0, target: 0, hover: 0 };
+  pk.tipAxis = at(1, HINGE + 0.03).sub(at(1, HINGE - 0.03)).normalize();
+  pivot.traverse(o => { o.userData.pocket = pk; });
+  pockets.push(pk);
+  return pk;
 }
 
-// q4 = big compartment behind, q1 = front pocket with the blue zipper
-compartment({ q: 'q4', level: 1, theta: 66, tilt: 14 });
-compartment({ q: 'q3', level: 2, theta: 57, tilt: 20 });
-compartment({ q: 'q2', level: 3, theta: 48, tilt: 26, darkTop: 0.13 });
-compartment({ q: 'q1', level: 4, theta: 38, tilt: 32, darkTop: -0.06, accent: true });
-
-// side pocket (right side) with a blue tab
-{
-  const s = { w: 0.42, h: 0.56, d: 0.2, back: 0.3 };
-  const pivot = new THREE.Group();
-  pivot.position.set(1.02, -1.42, 0.05);
-  bag.add(pivot);
-  const inner = new THREE.Group();
-  inner.position.set(0.02, 0.5, 0);
-  inner.rotation.y = Math.PI / 2;
-  pivot.add(inner);
-  const mat = fabric(0xffffff, { vertexColors: true, emissive: GLOW, emissiveIntensity: 0 });
-  inner.add(shadowy(new THREE.Mesh(eggGeometry(s, -0.2), mat)));
-  const curve = zipperCurve(s, new THREE.Vector3(), 60, 20, 160);
-  inner.add(shadowy(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.022, 6, false), matZip)));
-  const tab = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.03), matBlue));
-  tab.position.set(0.18, 0.05, s.d + 0.01);
-  inner.add(tab);
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 30), matInside);
-  hole.scale.set(0.3, 0.42, 1);
-  hole.rotation.y = Math.PI / 2;
-  hole.position.set(1.03, -0.9, 0.05);
-  bag.add(hole);
-  const p = { q: 'q5', hinge: pivot, axis: 'z', mats: [mat], pull: tab, curve: null, open: 0, target: 0, hover: 0 };
-  pivot.traverse(o => { o.userData.pocket = p; });
-  pockets.push(p);
+function zipPull(pos, normal) {
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  g.lookAt(pos.clone().add(normal));
+  g.add(shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 0.03), matBlack)));
+  const tab = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.17, 0.015), matOrange));
+  tab.position.set(0, -0.1, 0.02);
+  tab.rotation.z = 0.12;
+  g.add(tab);
+  return g;
 }
+
+// put something on a patch by casting a ray straight at it from the front
+function onPatch(patch, x, y) {
+  const rc = new THREE.Raycaster(new THREE.Vector3(x, y, 5), new THREE.Vector3(0, 0, -1));
+  const hit = rc.intersectObject(new THREE.Mesh(patch.geometry, patch.material))[0];
+  return hit ? { p: hit.point, n: hit.face.normal.clone() } : null;
+}
+
+// webbing strap across a pocket, following its curve, with a buckle
+function webbing(inner, patch, y, x0, x1) {
+  const top = [], bot = [];
+  const N = 48, half = 0.085;
+  for (let i = 0; i <= N; i++) {
+    const x = x0 + (x1 - x0) * i / N;
+    const A = onPatch(patch, x, y + half), Bb = onPatch(patch, x, y - half);
+    if (!A || !Bb) continue;
+    top.push(A.p.addScaledVector(A.n, 0.016));
+    bot.push(Bb.p.addScaledVector(Bb.n, 0.016));
+  }
+  if (top.length < 2) return null;
+  const verts = [], idx = [];
+  top.forEach((t, i) => verts.push(t.x, t.y, t.z, bot[i].x, bot[i].y, bot[i].z));
+  for (let i = 0; i < top.length - 1; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  inner.add(shadowy(new THREE.Mesh(geo, matWeb)));
+  [0.15, 0.85].forEach(k => {
+    const pts = top.map((t, i) => t.clone().lerp(bot[i], k).add(new THREE.Vector3(0, 0, 0.004)));
+    inner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.004, 4, false), matStitch));
+  });
+  const end = top.length - 1;
+  const buckle = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.05), matBlack));
+  buckle.position.copy(top[end].clone().lerp(bot[end], 0.5)).add(new THREE.Vector3(-0.07, 0, 0.02));
+  inner.add(buckle);
+  return { top, bot };
+}
+
+/* q2: upper front compartment, with dark grey corner panels */
+pocket({
+  q: 'q2', view: 'front', c1: 0, c2: 0.52, a: 0.96, b: 0.98, level: 1, gap: 0.62,
+  colorFn: (p, r, ang, s1, s2) => C.olive.clone().lerp(C.panel, smooth(0, 0.04, Math.abs(s1) + 0.55 * s2 - 0.98) * smooth(0.15, 0.25, s2) * (1 - smooth(0.92, 0.95, r)))
+});
+
+/* q1: front pocket with two webbing straps and a small patch */
+pocket({
+  q: 'q1', view: 'front', c1: 0, c2: -0.66, a: 0.9, b: 0.72, level: 2, gap: 0.5,
+  extras(inner, patch) {
+    const s1 = webbing(inner, patch, -0.3, -1.0, 1.0);
+    webbing(inner, patch, -1.08, -1.0, 1.0);
+    if (s1) {
+      const m = Math.floor(s1.top.length / 2);
+      const tag = shadowy(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.02), matPatch));
+      tag.position.copy(s1.top[m].clone().lerp(s1.bot[m], 0.5)).add(new THREE.Vector3(0, 0, 0.02));
+      inner.add(tag);
+      const dot = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), matWhite);
+      dot.position.copy(tag.position).add(new THREE.Vector3(-0.08, 0, 0.012));
+      inner.add(dot);
+    }
+  }
+});
+
+/* q3: main compartment, the top of the bag, opening backwards */
+pocket({ q: 'q3', view: 'top', c1: 0, c2: 0.04, a: 0.78, b: 0.36, level: 1, gap: 0.9 });
+
+/* q4, q5: mesh side pockets */
+[['q4', -1], ['q5', 1]].forEach(([id, side]) => pocket({
+  q: id, view: 'side', sgn: side, c1: 0.0, c2: -0.76, a: 0.42, b: 0.6, level: 1, gap: 1.9,
+  colorFn: () => C.base,
+  extras(inner, patch) { patch.material.map = net; net.repeat.set(4, 4); patch.material.needsUpdate = true; }
+}));
 
 // soft shadow on the floor
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.22 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.18 }));
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = -1.5;
+floor.position.y = -1.74;
 floor.receiveShadow = true;
 scene.add(floor);
 
-/* ---------- camera fit ---------- */
-const BAG_W = 3.0, BAG_H = 3.3;
+/* ---------- camera & layout ----------
+   Wide screens: the bag stands on the right, as in the Figma frame, filling the
+   height. Phones (portrait): centred between the title and the hint. */
+const BAG_W = 2.9, BAG_H = 3.75, BAG_CY = 0.06;
 function resize() {
   const w = host.clientWidth, h = host.clientHeight;
   if (!w || !h) return;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  // leave room for the title on top and the hint at the bottom
-  const fillH = BAG_H * 1.5, fillW = BAG_W * 1.08;
+  const portrait = w / h < 1.05;
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const fillH = BAG_H / (portrait ? 0.66 : 0.92);
+  const fillW = BAG_W / (portrait ? 0.9 : 0.62);
   const dist = Math.max(fillH / 2 / t, fillW / 2 / (t * camera.aspect));
-  camera.position.set(0, 0.9, dist);
-  camera.lookAt(0, 0.18, 0);
+  camera.position.set(0, BAG_CY + 0.45, dist);
+  camera.lookAt(0, BAG_CY, 0);
+  camera.clearViewOffset();
+  if (!portrait) camera.setViewOffset(w, h, -(0.605 - 0.5) * w, 0.01 * h, w, h);
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -343,7 +406,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const clock = new THREE.Clock();
-const BASE_TURN = -0.45;
+const BASE_TURN = -0.22;
 let hovered = null, dragging = false, downX = 0, downY = 0, lastX = 0, spin = 0, userTurn = 0, lastInput = -10, busy = false;
 
 function pick(ev) {
@@ -388,6 +451,7 @@ function openPocket(p) {
 
 /* ---------- loop ---------- */
 let running = false;
+const quat = new THREE.Quaternion();
 
 function frame() {
   if (!running) return;
@@ -395,24 +459,22 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
 
-  // gentle idle sway; the user's drag takes over for a few seconds
   if (!dragging) { userTurn += spin; spin *= Math.pow(0.02, dt); }
-  const idle = t - lastInput > 3 ? Math.sin(t * 0.55) * 0.35 : 0;
+  const idle = t - lastInput > 3 ? Math.sin(t * 0.5) * 0.28 : 0;
   const idleW = Math.min(1, Math.max(0, (t - lastInput - 3) / 2));
   const target = BASE_TURN + userTurn + idle * idleW;
   bag.rotation.y += (target - bag.rotation.y) * Math.min(1, dt * 4);
-  bag.position.y = Math.sin(t * 1.4) * 0.025;
+  bag.position.y = Math.sin(t * 1.3) * 0.02;
 
   pockets.forEach(p => {
     const hv = p === hovered ? 1 : 0;
     p.hover += (hv - p.hover) * Math.min(1, dt * 10);
     p.open += (p.target - p.open) * Math.min(1, dt * 6);
-    const a = p.open * 0.55 + p.hover * 0.05;
-    if (p.axis === 'x') p.hinge.rotation.x = a;           // compartment tips forward
-    else p.hinge.rotation.z = -a * 1.1;                     // side pocket tips outward
-    if (p.curve) p.pull.position.copy(p.curve.getPointAt(Math.min(0.97, 0.08 + 0.85 * p.open))); // unzip
-    p.mats.forEach(m => { m.emissiveIntensity = p.hover * 0.06; });
-    if (p.zipMat) p.zipMat.color.copy(p.zipColor).lerp(RED_C, p.hover);   // zipper lights up red
+    quat.setFromAxisAngle(p.tipAxis, p.open * 0.6 + p.hover * 0.04);   // tip open about the hinge
+    p.hinge.quaternion.copy(quat);
+    p.pull.position.copy(p.curve.getPointAt(Math.min(0.95, 0.1 + 0.8 * p.open))); // unzip
+    p.mats.forEach(m => { m.emissiveIntensity = p.hover * 0.05; });
+    p.zipMat.color.setHex(ZIP).lerp(RED, p.hover);                    // zipper lights up red
   });
 
   renderer.render(scene, camera);
@@ -435,12 +497,12 @@ window.__pocketCenters = () => {
   const r = renderer.domElement.getBoundingClientRect();
   const found = {};
   for (let y = r.top + 4; y < r.bottom; y += 16) for (let x = r.left + 4; x < r.right; x += 16) {
-    const q = window.__pickAt(x, y);
-    if (q) (found[q] = found[q] || []).push([x, y]);
+    const id = window.__pickAt(x, y);
+    if (id) (found[id] = found[id] || []).push([x, y]);
   }
-  return pockets.map(p => {
-    const pts = found[p.q] || [];
+  return ['q1', 'q2', 'q3', 'q4', 'q5'].map(id => {
+    const pts = found[id] || [];
     const m = pts[Math.floor(pts.length / 2)] || [0, 0];
-    return { q: p.q, x: m[0], y: m[1], area: pts.length };
+    return { q: id, x: m[0], y: m[1], area: pts.length };
   });
 };

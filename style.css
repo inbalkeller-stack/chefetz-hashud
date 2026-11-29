@@ -153,16 +153,20 @@ body.has3d #screen-start::before { display: none; }   /* no photo behind the 3D 
 body.has3d .btn-start { display: none; }
 body:not(.has3d) .hint { display: none; }
 
+/* Home screen text, from the updated Figma frame: title and hint on the left, bag on the right */
 .hint {
-  font-size: 26px;
-  width: 400px; height: 50px;
-  left: 556px; top: 905px;
+  left: 222px; top: 393px;
+  width: 375px; height: 50px;
+  padding: 5px;
+  font-size: 28px;
 }
-body.has3d .title-start { top: 28px; }
-.stage.portrait .hint { left: 100px; top: calc(var(--frame-h) - 86px); }
-body.has3d .stage.portrait .title-start { top: 36px; }
-.stage.short .hint { left: calc(var(--frame-w) / 2 - 200px); top: 455px; }
-body.has3d .stage.short .title-start { top: 14px; }
+body.has3d .title-start { left: 312px; top: 278px; }
+/* phones, portrait: title on top, hint at the bottom, bag in between */
+.stage.portrait .hint { left: 112.5px; top: calc(var(--frame-h) - 86px); }
+body.has3d .stage.portrait .title-start { left: 157.5px; top: 36px; }
+/* phones, landscape: same left/right composition as desktop */
+.stage.short .hint { left: calc(var(--frame-w) * 0.38 - 375px); top: calc(50% + 10px); }
+body.has3d .stage.short .title-start { left: calc(var(--frame-w) * 0.38 - 285px); top: calc(50% - 105px); }
 
 /* Typewriter cursor (typing.js) */
 .tw { display: inline-block; }
