@@ -3,8 +3,11 @@
 // The full text keeps its final position; letters are revealed by clipping,
 // in visual order from the rightmost letter to the leftmost.
 const Typing = (function () {
-  const CHAR_MS = 60;      // time per letter
-  const GAP_MS = 120;      // pause between boxes
+  // Question screens type at a reading pace; the screens you land on after
+  // answering (the answer screens and the home screen) type much faster.
+  const SPEED = { normal: { char: 60, gap: 120, start: 200 }, fast: { char: 20, gap: 0, start: 60, together: true } };
+  let CHAR_MS = 60;        // time per letter
+  let GAP_MS = 120;        // pause between boxes
   let timers = [];
 
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
@@ -85,13 +88,16 @@ const Typing = (function () {
   // Type every box in the screen: title first, then the item, then the buttons together
   function run(screen) {
     cancel();
+    const sp = /^screen-(a\d|start)$/.test(screen.id) ? SPEED.fast : SPEED.normal;
+    CHAR_MS = sp.char; GAP_MS = sp.gap;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const title = screen.querySelector('.title-start, .title-q');
     const item = screen.querySelector('.item, .hint');
     const buttons = [...screen.querySelectorAll('.btn')].filter(b => b.offsetParent !== null);
-    let t = 200; // let the screen fade in first
-    if (title) t = typeBox(title, t) + GAP_MS;
-    if (item) t = typeBox(item, t) + GAP_MS;
+    let t = sp.start; // let the screen fade in first
+    // after an answer, all the boxes type at once so the screen is ready quickly
+    if (title) { const e = typeBox(title, t); if (!sp.together) t = e + GAP_MS; }
+    if (item) { const e = typeBox(item, t); if (!sp.together) t = e + GAP_MS; }
     let end = t;
     buttons.forEach(b => { end = Math.max(end, typeBox(b, t)); });
   }

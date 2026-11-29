@@ -135,6 +135,37 @@ button, a { touch-action: manipulation; }
 }
 .home img { display: block; width: 48px; height: 48px; }
 
+/* ---------- Music on/off + volume (music.js), top-right corner ---------- */
+.sound {
+  position: absolute;
+  right: 46px; top: 54px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  direction: ltr;
+  background: var(--black);
+  z-index: 6;
+  pointer-events: auto;
+}
+.sound-btn {
+  width: 68px; height: 68px;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer;
+}
+.sound-btn:focus-visible, .sound-vol:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+.sound-vol {
+  width: 0; opacity: 0;
+  margin: 0;
+  transition: width 0.2s ease, opacity 0.2s ease, margin 0.2s ease;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sound:hover .sound-vol, .sound:focus-within .sound-vol { width: 130px; opacity: 1; margin: 0 4px 0 16px; }
+}
+.sound.muted .sound-btn svg { opacity: 0.75; }
+.stage.portrait .sound, .stage.short .sound { right: 24px; top: 24px; }
+
 /* ---------- Score next to the back arrow (score.js) ---------- */
 .score {
   position: absolute;
